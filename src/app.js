@@ -578,11 +578,23 @@
    const validMeta=parsed&&parsed.version===1&&Number.isInteger(parsed.unlocked)&&parsed.unlocked>=0&&parsed.unlocked<=2;
    const roomLbl=validMeta?(parsed.run&&Number.isInteger(parsed.run.room)&&RainLevels[parsed.run.room]?roomTitle(RainLevels[parsed.run.room]):'无进行中检查点'):'格式待校验';
    const journeys=Number.isInteger(parsed?.journeys)&&parsed.journeys>=0?parsed.journeys:0;
-   const previewHtml='<div class="import-preview">'+
-    '<div><small>备份文件</small><span>'+esc(f.name)+'（'+sizeKb+'）</span></div>'+
-    (validMeta?'<div><small>解锁进度</small><span>已解锁 '+(parsed.unlocked+1)+'/3 站 · 全线 '+journeys+' 次</span></div><div><small>检查点</small><span>'+esc(roomLbl)+'</span></div>':'<div><small>格式提示</small><span>版本或字段异常，点击确认将执行严格校验</span></div>')+
-    '</div>';
-   open('import-confirm','恢复这个存档？','<p>确认后将采用备份中的站台、纪录和设置，并返回主菜单。</p>'+previewHtml+'<div class="actions">'+button('prefs','取消','secondary')+button('accept-import','恢复备份','primary')+'</div>',{kicker:'导入确认'});
+   open('import-confirm','恢复这个存档？','<p>确认后将采用备份中的站台、纪录和设置，并返回主菜单。</p><div class="import-preview" id="import-preview"></div><div class="actions">'+button('prefs','取消','secondary')+button('accept-import','恢复备份','primary')+'</div>',{kicker:'导入确认'});
+   const preview=$('import-preview');
+   if(preview){
+    const addRow=(label,value)=>{
+     const row=document.createElement('div');
+     const sm=document.createElement('small');sm.textContent=label;
+     const sp=document.createElement('span');sp.textContent=value;
+     row.append(sm,sp);preview.append(row);
+    };
+    addRow('备份文件',`${f.name}（${sizeKb}）`);
+    if(validMeta){
+     addRow('解锁进度',`已解锁 ${parsed.unlocked+1}/3 站 · 全线 ${journeys} 次`);
+     addRow('检查点',roomLbl);
+    }else{
+     addRow('格式提示','版本或字段异常，点击确认将执行严格校验');
+    }
+   }
   }catch{pendingImport=null;notify('无法读取该 JSON 文件。');}
  };
  function back(){
