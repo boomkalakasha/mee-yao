@@ -20,12 +20,12 @@ async function main(){
   }
   const press=k=>p.keyboard.press(k), enter=()=>p.locator('[data-act="go"]').click();
   async function gatheredExit(){
-   const g=await p.evaluate(()=>{const s=window.__qaReadGame;return s.level?.exit||window.RainLevels.find(l=>l.title===document.querySelector("#room-name").textContent).exit;});
+   const g=await p.evaluate(()=>{const s=window.__qaReadGame;return s.level?.exit||window.RainLevels.find(l=>(l.snowTitle||l.title)===document.querySelector("#room-name").textContent).exit;});
    await walk(g.x+g.w-25);
    await check(()=>{const world=window.__qaReadGame;return world.exitCount===3 && world.chip.carrier>=0 && world.holdLock<=0;});
    await press("KeyE");await p.waitForFunction(()=>document.querySelector('#modal').open&&Boolean(document.querySelector('.result-grid')));await mark("exit with three cats and chip");
   }
-  await p.locator("#start").click();assert.equal(await p.locator("#room-name").textContent(),"启程教学站");await enter();
+  await p.locator("#start").click();assert.equal(await p.locator("#room-name").textContent(),"启程雪夜教学站");await enter();
   await p.waitForFunction(()=>window.__qaReadGame?.isTutorial && !document.querySelector("#modal").open);
   await walk(295);
   await press("Space");await check(()=>window.__qaReadGame.tutorialStep>=1);
@@ -37,7 +37,7 @@ async function main(){
   await check(()=>{const world=window.__qaReadGame;return world.exitCount===3 && world.chip.carrier>=0 && world.holdLock<=0;});
   await p.screenshot({path:path.join(output,"tutorial-treat.png"),timeout:15000});
   await press("KeyE");
-  await p.waitForFunction(()=>document.querySelector("#room-name").textContent==="雨棚候车台" && document.querySelector("#modal").open,{timeout:8000});
+  await p.waitForFunction(()=>document.querySelector("#room-name").textContent==="落雪候车台" && document.querySelector("#modal").open,{timeout:8000});
   await mark("tutorial celebration and transition into station one");
   await enter();
   await p.locator("#hint-top").click();assert.match(await p.locator("#modal-title").innerText(),/通关提示/);await press("Escape");
@@ -50,7 +50,7 @@ async function main(){
   await check(()=>window.__qaReadGame.gates.bridge);await mark("room one braced launch latches bridge");await gatheredExit();
   // Deliberately reload at the result screen and continue the persisted next-room checkpoint.
   await p.reload();assert.match(await p.locator("#start").innerText(),/继续/);await p.locator("#start").click();
-  assert.equal(await p.locator("#room-name").textContent(),"检票夹层");await enter();
+  assert.equal(await p.locator("#room-name").textContent(),"暖灯检票夹层");await enter();
   await press("Digit2");await walk(443);await check(()=>window.__qaReadGame.cats[1].y>=463);
   await p.keyboard.down("ArrowRight");await press("KeyJ");
   try{await check(()=>window.__qaReadGame.cats[1].x>603,null,6000);}finally{await p.keyboard.up("ArrowRight");}

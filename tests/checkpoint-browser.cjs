@@ -22,7 +22,7 @@ async function main() {
     const backup={version:1,unlocked:1,run:{room:1,results:[{time:31,damage:0,rescues:0,firstTrain:false,localNote:'solo only'}]},
       records:[{time:31,damage:0,rescues:0,firstTrain:false,wins:1,clean:true,saved:false},null,null],
       journeys:0,lastTicket:null,prefs:{volume:.63,mute:false,reduced:true,touch:false}};
-    const mainKey='rainline.station.save.v1',copyKey='rainline.station.coop-solo.v1';
+    const mainKey='mee-yao.save.v1',copyKey='mee-yao.coop-solo.v1';
     const raw=key=>page.evaluate(k=>localStorage.getItem(k),key);
     await page.locator('#prefs').click();
     await page.locator('#load-file').setInputFiles({name:'station.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
@@ -60,7 +60,7 @@ async function main() {
     await page.getByRole('button',{name:'从联机检查点转入单人'}).click();
     await page.getByRole('button',{name:'确认复制并进入单人'}).click();
     await page.locator('#modal [data-act=go]').waitFor();
-    assert.equal(await page.locator('#room-name').textContent(),'检票夹层');
+    assert.equal(await page.locator('#room-name').textContent(),'暖灯检票夹层');
     assert.equal(JSON.parse(await raw(copyKey)).run.room,1);
     assert.equal(await raw(mainKey),original);
     await guest.getByRole('button',{name:'跟随',exact:true}).first().waitFor();

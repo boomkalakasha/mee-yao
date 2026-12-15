@@ -27,13 +27,14 @@ function config(env = process.env) {
   const tls = env.TLS_CERT ? {cert:fs.readFileSync(env.TLS_CERT), key:fs.readFileSync(env.TLS_KEY)} : undefined;
   if (!env.GAME_ORIGIN && !['127.0.0.1','localhost','::1'].includes(host)) throw Error('Set GAME_ORIGIN for a public listener.');
   const origin = exactOrigin(env.GAME_ORIGIN || ((tls ? 'https://' : 'http://') + (host === '::1' ? '[::1]' : host) + ':' + port));
+  const extraOrigins = (env.EXTRA_ORIGINS || '').trim().split(/\s+/).filter(Boolean).map(exactOrigin);
   const ancestors = (env.FRAME_ANCESTORS || '').trim().split(/\s+/).filter(Boolean).map(exactOrigin);
   let trustProxyHops = 0;
   if (env.TRUST_PROXY_HOPS !== undefined && env.TRUST_PROXY_HOPS !== '') {
     if (!/^[0-5]$/.test(String(env.TRUST_PROXY_HOPS).trim())) throw Error('Invalid TRUST_PROXY_HOPS.');
     trustProxyHops = Number(env.TRUST_PROXY_HOPS);
   }
-  return {host, port, tls, origin, ancestors, trustProxyHops};
+  return {host, port, tls, origin, extraOrigins, ancestors, trustProxyHops};
 }
 function clientKey(req, hops) {
   const remote = req.socket.remoteAddress || 'unknown';
@@ -65,13 +66,16 @@ function createRoomServer(options = {}) {
   }
   const wsServer = new WebSocketServer({noServer:true, maxPayload:4096, perMessageDeflate:false});
   const origin = () => options.origin || 'http://127.0.0.1:' + server.address().port;
+  const extraOrigins = (options.extraOrigins || []).map(exactOrigin);
+  const allowedOrigins = () => new Set([origin(), ...extraOrigins]);
   const ancestors = (options.ancestors || []).map(exactOrigin);
   if (options.origin) exactOrigin(options.origin);
   const handleHttp = (req,res) => {
     const pathname = (req.url || '/').split('?')[0];
+    const wsSources = [...allowedOrigins()].map(u => u.replace(/^http/, 'ws'));
     const policy = ["default-src 'self'", "script-src 'self' 'unsafe-inline'",
       "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "media-src 'self' data: blob:",
-      "connect-src 'self' " + origin().replace(/^http/, 'ws'), "object-src 'none'",
+      ["connect-src", "'self'", ...wsSources].join(' '), "object-src 'none'",
       "base-uri 'none'", ["frame-ancestors", "'self'", ...ancestors].join(' ')].join('; ');
     res.setHeader('Content-Security-Policy', policy);
     res.setHeader('Referrer-Policy','no-referrer');
@@ -99,7 +103,7 @@ function createRoomServer(options = {}) {
     return entry;
   }
   server.on('upgrade', (req,socket,head) => {
-    if (req.url !== '/rooms' || req.headers.origin !== origin()) {
+    if (req.url !== '/rooms' || !allowedOrigins().has(req.headers.origin)) {
       socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); return;
     }
     const key = clientKey(req, trustProxyHops);
@@ -201,7 +205,7 @@ if (require.main === module) {
   const settings = config();
   const app = createRoomServer(settings);
   app.server.on('error', err => { console.error('Room server:',err.message); process.exitCode = 1; });
-  app.server.listen(settings.port,settings.host, () => console.log('Rainline rooms: '+settings.origin));
+  app.server.listen(settings.port,settings.host, () => console.log('Mee-Yao rooms: '+settings.origin));
   for (const signal of ['SIGINT','SIGTERM']) process.once(signal,() => { void app.close(); });
 }
 module.exports = {createRoomServer,config};

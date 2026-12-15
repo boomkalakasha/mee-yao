@@ -1,16 +1,16 @@
 # Game artwork and series mark · 游戏美术与系列标识
 
-## 雨线三猫
+## 咪咦嗷 · 雪夜末班车
 
-[雨夜车站封面](../../assets/cover.jpg) 是为本游戏制作的三猫插画。版权所有者已授权将此封面与游戏按 [MIT 许可证](../../LICENSE) 分发。
+[雪夜站台封面](../../assets/cover.jpg) 是为本游戏制作的三猫圣诞夜插画。版权所有者已授权将此封面与游戏按 [MIT 许可证](../../LICENSE) 分发。
 
-[平台接力](station-relay.png) 来自雨棚候车台实机画面。Boss 进入接招姿态后由 Goldie 发动横扫，截图取自其越过断桥的瞬间。[九路五子棋](duel-board.png) 来自两名独立玩家的第一局，两人各落三子。这两张 PNG 是浏览器对游戏区域的直接截图，随游戏采用 MIT 许可证。
+[平台接力](station-relay.png) 来自落雪候车台实机画面。Boss 进入接招姿态后由 Goldie 发动横扫，截图取自其越过断桥的瞬间。[九路五子棋](duel-board.png) 来自两名独立玩家的第一局，两人各落三子。这两张 PNG 是浏览器对游戏区域的直接截图，随游戏采用 MIT 许可证。
 
-The rainy station cover was made for Rainline Station and is distributed with the game under the MIT License. The two screenshots show actual play. The first captures Boss crossing the gap after Goldie’s swipe. The second captures six confirmed moves by two players in their opening game of five-in-a-row.
+The snowline station cover was made for Mee-Yao · Snowline Last Train and is distributed with the game under the MIT License. The two screenshots show actual play. The first captures Boss crossing the gap after Goldie’s swipe. The second captures six confirmed moves by two players in their opening game of five-in-a-row.
 
 ## BOOMKALAKASHA
 
-Both language READMEs use the same official horizontal watermark. The project owner selected this series mark for Rainline Station. The cover and gameplay screenshots remain the game’s own artwork.
+Both language READMEs use the same official horizontal watermark. The project owner selected this series mark for Mee-Yao. The cover and gameplay screenshots remain the game’s own artwork.
 
 | Field | Value |
 | --- | --- |

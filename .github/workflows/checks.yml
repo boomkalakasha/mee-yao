@@ -14,7 +14,7 @@ jobs:
       - run: git diff --exit-code -- index.html sw.js
       - run: npm test
       - run: npm run test:rooms:campaign
-      - run: python3 scripts/release.py pack --revision HEAD --out "$RUNNER_TEMP/rainline-dist"
+      - run: python3 scripts/release.py pack --revision HEAD --out "$RUNNER_TEMP/mee-yao-dist"
   browser-checkpoints:
     runs-on: ubuntu-latest
     steps:

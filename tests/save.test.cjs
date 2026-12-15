@@ -111,3 +111,81 @@ test("failed copy import cannot switch slots or discard a previous copy",()=>{
  assert.equal(data.get(s.KEY),main);
  assert.equal(data.get(s.COPY_KEY),before);
 });
+
+test("legacy v1 saves without leaderboard/sideRecords import cleanly with defaults",()=>{
+ const legacy={version:1,unlocked:1,run:{room:1,results:[result(25,1,0)]},
+  records:[{time:25,damage:1,rescues:0,firstTrain:false,wins:1,clean:false,saved:false},null,null],
+  journeys:0,lastTicket:null,prefs:{volume:.5,mute:false,reduced:false,touch:false}};
+ const data=new Map([['mee-yao.save.v1',JSON.stringify(legacy)]]);
+ const s=boot(data);
+ assert.equal(s.issue,'');
+ assert.equal(s.data.run.room,1);
+ assert.equal(s.data.leaderboard.bestCampaignTime,null);
+ assert.deepEqual([...s.data.leaderboard.bestCollectibles],[0,0,0]);
+ assert.equal(s.data.sideRecords.giftToss,null);
+ assert.throws(()=>s.import(JSON.stringify({...legacy,leaderboard:[]})));
+});
+
+test("finish aggregates trainLeft, stats, recentRuns, and recordGiftToss persists across reloads",()=>{
+ const data=new Map();
+ let s=boot(data);
+ s.begin();
+ s.finish(0,{...result(21,0,1),stats:{relays:3,airRelays:1,maxRelayChain:2,maxLaunchSpeed:420,friendlyHits:0,falls:0,perfectBeats:1,collectibles:2,collectiblesTotal:2,perCat:[{relaysGiven:3},{relaysReceived:1},{catches:2}]}},false);
+ s=boot(data);
+ s.finish(1,{...result(33,1,0),reservation:true,stats:{falls:1,collectibles:1,collectiblesTotal:3}},false);
+ s=boot(data);
+ s.finish(2,{...result(40,0,2,true),trainLeft:18.5,stats:{relays:2,airRelays:2,maxRelayChain:3,maxLaunchSpeed:510,friendlyHits:1,falls:0,perfectBeats:4,collectibles:2,collectiblesTotal:2}},false);
+ s.recordGiftToss({score:1480,maxCombo:6,hits:11,accuracy:0.85,trainBonusHit:true,catUsed:[0,2]});
+ s=boot(data);
+ assert.equal(s.data.leaderboard.bestCampaignTime,94);
+ assert.equal(s.data.leaderboard.bestTrainLeft,18.5);
+ assert.equal(s.data.leaderboard.cleanClears,2);
+ assert.equal(s.data.leaderboard.zeroFallClears,2);
+ assert.equal(s.data.leaderboard.maxRelayChain,3);
+ assert.equal(s.data.leaderboard.totalAirRelays,3);
+ assert.equal(s.data.leaderboard.maxLaunchSpeed,510);
+ assert.equal(s.data.leaderboard.totalPerfectBeats,5);
+ assert.equal(s.data.leaderboard.bestPerfectBeats,4);
+ assert.deepEqual([...s.data.leaderboard.bestCollectibles],[2,1,2]);
+ assert.equal(s.data.leaderboard.perCat[0].relaysGiven,3);
+ assert.equal(s.data.leaderboard.recentRuns.length,1);
+ assert.equal(s.data.leaderboard.recentRuns[0].perfectBeats,5);
+ assert.equal(s.data.leaderboard.recentRuns[0].maxRelayChain,3);
+ assert.equal(s.data.leaderboard.recentRuns[0].falls,1);
+ assert.equal(s.data.leaderboard.recentRuns[0].friendlyHits,1);
+ assert.equal(s.data.sideRecords.giftToss.bestScore,1480);
+ assert.equal(s.data.sideRecords.giftToss.lastCat,2);
+ assert.equal(s.data.sideRecords.giftToss.trainBonusHits,1);
+ const raw=JSON.stringify(s.data);
+ const clone=boot();
+ assert(clone.import(raw));
+ assert.equal(JSON.stringify(clone.data),raw);
+});
+
+test("online stats third key stays strictly isolated from main solo and copy slots",()=>{
+ const data=new Map();
+ let s=boot(data);
+ s.begin();
+ s.finish(0,result(19,0,0),false);
+ const soloBefore=data.get(s.KEY);
+ s.recordOnlineDuel({won:true,finalGame:'beatrush'});
+ s.recordOnlineDuel({won:false,finalGame:'connect4'});
+ s.recordOnlineRecoil('self');
+ s.recordOnlineRecoil('shield');
+ s.recordOnlineClear('赶车闪电爪');
+ assert.equal(data.get(s.KEY),soloBefore);
+ assert.equal(data.get(s.COPY_KEY),undefined);
+ assert.equal(s.ONLINE_STATS_KEY,'mee-yao.online-stats.v1');
+ s=boot(data);
+ const on=s.readOnlineStats();
+ assert.equal(on.duels.played,2);
+ assert.equal(on.duels.wins,1);
+ assert.equal(on.duels.losses,1);
+ assert.equal(on.duels.bestStreak,1);
+ assert.equal(on.duels.byGame.beatrush.wins,1);
+ assert.equal(on.duels.byGame.connect4.losses,1);
+ assert.equal(on.recoilHits,1);
+ assert.equal(on.recoilShields,1);
+ assert.equal(on.coopClears,1);
+ assert.deepEqual([...on.awardsEarned],['赶车闪电爪']);
+});

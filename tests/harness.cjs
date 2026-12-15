@@ -6,7 +6,7 @@ const { pathToFileURL } = require("node:url");
 const assert = require("node:assert/strict");
 
 const project = path.resolve(__dirname, "..");
-const output = process.env.RAINLINE_QA_DIR || path.join(path.dirname(project), "rainline-game-qa");
+const output = process.env.MEE_YAO_QA_DIR || path.join(path.dirname(project), "mee-yao-game-qa");
 function report(name, data) {
   fs.mkdirSync(output, {recursive: true});
   fs.writeFileSync(path.join(output, name), JSON.stringify(data, null, 2) + "\n", "utf8");
@@ -35,7 +35,7 @@ async function browser() {
   else if (fs.existsSync(localChrome)) cfg.executablePath=localChrome;
   return playwright().chromium.launch(cfg);
 }
-const url = () => process.env.RAINLINE_URL || pathToFileURL(path.join(project, "index.html")).href;
+const url = () => process.env.MEE_YAO_URL || pathToFileURL(path.join(project, "index.html")).href;
 function startObservation() {
   Object.defineProperty(window, "RainGame", {
     configurable: true,

@@ -1,7 +1,8 @@
 window.RainMobile=(()=>{
  const DOC=document;
- const BLOCK_SEL='#play, #online, #touch, #net-controls, .joy-zone, .act-pad, .catcard, canvas';
+ const BLOCK_SEL='#home .cover, #play, #online, #gift-toss, #touch, #net-controls, .joy-zone, .act-pad, .catcard, .stage-bubble, .net-hud, canvas';
  const EDIT_SEL='input, textarea, select, [contenteditable="true"], [data-allow-select="true"]';
+ const isEditable=t=>!!(t&&t.closest&&t.closest(EDIT_SEL));
  let userExited=false;
  let lastFs=false;
 
@@ -87,15 +88,14 @@ window.RainMobile=(()=>{
  }
 
  function isBlockedSurface(target){
-  if(!target||!target.closest)return false;
-  if(target.closest(EDIT_SEL))return false;
-  if(DOC.body.classList.contains('in-game')||DOC.body.classList.contains('in-live-room'))return true;
+  if(!target||!target.closest||isEditable(target))return false;
+  if(DOC.body.classList.contains('in-game')||DOC.body.classList.contains('in-live-room')||DOC.body.classList.contains('in-gift-toss'))return true;
   return !!target.closest(BLOCK_SEL);
  }
 
- DOC.addEventListener('contextmenu',e=>{
-  if(isBlockedSurface(e.target))e.preventDefault();
- },{capture:true,passive:false});
+ const blockContext=e=>{if(!isEditable(e.target))e.preventDefault();};
+ DOC.addEventListener('contextmenu',blockContext,{capture:true,passive:false});
+ window.addEventListener('contextmenu',blockContext,{capture:true,passive:false});
 
  DOC.addEventListener('selectstart',e=>{
   if(isBlockedSurface(e.target))e.preventDefault();
@@ -114,7 +114,7 @@ window.RainMobile=(()=>{
   e.preventDefault();
   toggleFullscreen();
   if(e.detail>0){
-   const g=DOC.body.classList.contains('in-live-room')?DOC.getElementById('net-game'):DOC.getElementById('game');
+   const g=DOC.body.classList.contains('in-live-room')?DOC.getElementById('net-game'):DOC.body.classList.contains('in-gift-toss')?DOC.getElementById('gt-canvas'):DOC.getElementById('game');
    if(g&&!g.closest('[hidden]'))g.focus({preventScroll:true});
   }
  });

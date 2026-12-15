@@ -1,6 +1,6 @@
 "use strict";
 const {test}=require("node:test");
-const {assert}=require("./harness.cjs");
+const {assert,engine}=require("./harness.cjs");
 const {simulation}=require("./simulate.cjs");
 function select(r,id) { r.action("switch",id); }
 function firstRelay(r){
@@ -132,4 +132,256 @@ test("warm-up tutorial tracks five guided steps, collects the finish cat treat, 
  fast.until(g=>g.gates.bridge,150);
  assert.equal(fast.game.tutorialStep,4);
  finishAtExit(fast);
+});
+
+test("Block 1: snowTitle/title compatibility, air relay chain, and full sim.stats + clear payload",()=>{
+ const r=simulation(0);
+ assert.equal(r.game.level.title,"雨棚候车台");
+ assert.equal(r.game.level.snowTitle,"落雪候车台");
+ assert.equal(r.game.level.snowEn,"SNOWFALL PLATFORM");
+ // Position Goldie facing right, then launch Bailey into the air and brace for air relay.
+ select(r,0);r.walk(275);
+ select(r,1);r.walk(320);r.action("jump");r.advance(6);
+ assert.equal(r.game.cats[1].grounded,false);
+ r.action("command","braceLeft");
+ assert.equal(r.game.cats[1].mode,"brace");
+ select(r,0);r.action("attack");
+ r.advance(3);
+ assert.equal(r.game.stats.relays,1);
+ assert.equal(r.game.stats.airRelays,1);
+ assert(r.game.stats.maxRelayChain>=2);
+ assert(r.events.some(e=>e.type==="sound"&&e.payload==="airRelay"));
+ // Check Boss beat-2 chip boost and clear payload trainLeft + stats on station 2.
+ const s2=simulation(2);
+ s2.action("command",{cat:0,order:"braceRight"});
+ s2.action("command",{cat:1,order:"braceLeft"});
+ s2.action("interact"); // handoff chip from Goldie? No, Goldie is cat 0, Boss is active at 700 -> walk near Goldie to pick/receive or move Boss to beat 2.
+ while(Math.floor(s2.game.time/.56)%3!==1)s2.advance(1);
+ s2.action("attack");
+ assert(s2.game.stats.perfectBeats>=1);
+ assert(s2.events.some(e=>e.type==="sound"&&e.payload==="perfectBeat"));
+ s2.until(g=>g.gates.bridge,150);
+ finishAtExit(s2);
+ const clearPayload=s2.events.find(e=>e.type==="clear").payload;
+ assert(typeof clearPayload.trainLeft==="number"&&clearPayload.trainLeft>0);
+ assert.equal(clearPayload.stats.perCat.length,3);
+ for(const k of ["relays","airRelays","maxRelayChain","maxLaunchSpeed","friendlyHits","falls","perfectBeats","collectibles","collectiblesTotal","perCat"]){
+  assert(Object.hasOwn(clearPayload.stats,k));
+ }
+});
+
+test("Block 1: chip short-toss respects stationary safety, mid-air catch, pit recovery, Goldie flick and Bailey cooldown",()=>{
+ const r=simulation(0);
+ // Park Bailey & Boss away so priority 8 near-teammate handoff does not fire.
+ select(r,1);r.walk(60);r.action("command","wait");
+ select(r,2);r.walk(80);r.action("command","wait");
+ select(r,0);r.walk(230);
+ // Stationary interact should NOT throw away the chip.
+ r.action("interact");
+ assert.equal(r.game.chip.carrier,0);
+ // Moving right + interact throws chip forward cleanly.
+ r.advance(6,{right:true});
+ r.action("interact");
+ assert.equal(r.game.chip.carrier,-1);
+ assert.equal(r.game.chip.tossed,true);
+ assert(r.game.chip.vx>200);
+ r.until(g=>!g.chip.tossed,160);
+ assert(r.game.chip.x>290);
+ // Goldie flicks dropped chip forward safely even at <= 18px without self-catching during throwLock.
+ r.walk(r.game.chip.x-16);
+ r.game.cats[0].face=1;
+ r.action("attack");
+ r.advance(2);
+ assert.equal(r.game.chip.carrier,-1);
+ assert.equal(r.game.chip.tossed,true);
+ assert.equal(r.game.chip.thrower,0);
+ assert(r.game.chip.vx>200);
+ r.advance(4);
+ assert.equal(r.game.chip.carrier,-1);
+ r.until(g=>!g.chip.tossed,160);
+ // Toss chip into the chasm and ensure automatic pit recovery onto ownerSafe.
+ r.walk(r.game.chip.x);r.action("interact");assert.equal(r.game.chip.carrier,0);
+ r.walk(395);
+ r.advance(4,{right:true});
+ r.action("interact");
+ r.until(g=>g.chip.carrier===-1&&!g.chip.tossed,240);
+ assert(r.game.chip.x<=425&&r.game.chip.y===412);
+ // Bailey carrying chip reduces slide cooldown from 0.50 to 0.42.
+ r.walk(r.game.chip.x);r.action("interact");assert.equal(r.game.chip.carrier,0);
+ select(r,1);r.walk(r.game.cats[0].x-30);
+ select(r,0);r.action("interact");assert.equal(r.game.chip.carrier,1);
+ select(r,1);r.action("attack");
+ assert(r.game.cats[1].cooldown<=0.421&&r.game.cats[1].cooldown>0.39);
+});
+
+test("Block 1: spring giftPads ignore horizontal walking, bounce on jump/land, ice surface slides, collectibles count",()=>{
+ const r=simulation(0);
+ select(r,2);r.action("brace");select(r,0);r.action("attack");r.until(g=>g.gates.bridge,150);
+ // Horizontal walk over r-pad1 (x=845, y=412) does NOT bounce.
+ r.walk(880);
+ assert.equal(r.game.cats[0].y,412);
+ assert.equal(r.game.cats[0].grounded,true);
+ // Walk back onto r-pad1 and press jump -> launches upward onto high ice ledge and collects r-gift2!
+ r.walk(845);
+ r.action("jump");
+ r.advance(4);
+ assert(r.game.cats[0].vy<-450);
+ assert(r.events.some(e=>e.type==="sound"&&e.payload==="bell"));
+ r.until(g=>g.cats[0].grounded&&g.cats[0].y===310,160,{right:true});
+ // Walk on ice ledge and collect r-gift2 (928, 278)
+ r.walk(935);
+ assert.equal(r.game.stats.collectibles,2);
+ // Bailey ice slide emits ice sfx and reaches 485 slide velocity.
+ select(r,1);r.walk(845);r.action("jump");r.until(g=>g.cats[1].hang||(g.cats[1].grounded&&g.cats[1].y===310),160,{right:true});
+ if(r.game.cats[1].hang){r.action("jump");r.advance(2);}
+ r.action("attack");
+ assert.equal(r.game.cats[1].vx,485);
+ assert(r.events.some(e=>e.type==="sound"&&e.payload==="ice"));
+});
+
+test("Block 3 GiftTossGame: 60s countdown, three-cat physics, bossBoost, chimney combo, bell calmTimer, train bonus & single finish",()=>{
+ const scope=engine();
+ const events=[];
+ const g=new scope.GiftTossGame({onEvent:(type,payload)=>events.push({type,payload})});
+ assert.equal(g.timeLeft,60);
+ assert.equal(g.finished,false);
+ assert.equal(g.activeCat,0);
+
+ // Step via input charge + release + aiming angle adjustment.
+ const oldAngle=g.aimAngle;
+ g.step(0.2,{up:true,charge:true});
+ assert(g.aimAngle<oldAngle);
+ assert.equal(g.charging,true);
+ g.step(0.05,{charge:false});
+ assert.equal(g.shots,1);
+ for(let k=0;k<180&&g.parcels.length;k++)g.step(1/60);
+
+ // Find clean trajectory using probe simulation matching exact engine state.
+ const findAim=(predicate,cat=0)=>{
+  for(let p=0.2;p<=1.001;p+=0.05){
+   for(let a=-1.3;a<=-0.19;a+=0.05){
+    const probe=new scope.GiftTossGame();
+    probe.time=g.time;probe.timeLeft=g.timeLeft;probe.wind=g.wind;
+    probe.windClock=g.windClock;probe.calmTimer=g.calmTimer;
+    probe.train={...g.train};
+    probe.targets=g.targets.map(t=>({...t,hitAnim:0}));
+    probe.selectCat(cat);
+    probe.throwAt(p,a);
+    for(let k=0;k<160&&probe.parcels.length;k++){
+     probe.step(1/60);
+     if(predicate(probe))return{p,a};
+    }
+   }
+  }
+  return null;
+ };
+
+ const chA=findAim(pr=>pr.targets[0].hitAnim>0,0);
+ assert(chA,"Should find clean hit trajectory for chimneyA (Goldie)");
+ g.selectCat(0);
+ g.throwAt(chA.p,chA.a);
+ for(let k=0;k<180&&g.parcels.length;k++)g.step(1/60);
+ assert.equal(g.hits,1);
+ assert.equal(g.combo,1);
+ assert.equal(g.score,125); // combo 1 = x1 (100 + 25)
+
+ // Hits 2..4 with Bailey (cat 1) verify combo multipliers x1.5, x2, x3!
+ const chA2=findAim(pr=>pr.targets[0].hitAnim>0,1);
+ assert(chA2,"Should find clean hit trajectory for chimneyA (Bailey #2)");
+ g.selectCat(1);
+ g.throwAt(chA2.p,chA2.a);
+ for(let k=0;k<180&&g.parcels.length;k++)g.step(1/60);
+ assert.equal(g.combo,2);
+ assert.equal(g.score,275); // +100 * 1.5 = +150
+
+ const chA3=findAim(pr=>pr.targets[0].hitAnim>0,1);
+ assert(chA3,"Should find clean hit trajectory for chimneyA (Bailey #3)");
+ g.selectCat(1);
+ g.throwAt(chA3.p,chA3.a);
+ for(let k=0;k<180&&g.parcels.length;k++)g.step(1/60);
+ assert.equal(g.combo,3);
+ assert.equal(g.score,475); // +100 * 2 = +200
+
+ const chA4=findAim(pr=>pr.targets[0].hitAnim>0,1);
+ assert(chA4,"Should find clean hit trajectory for chimneyA (Bailey #4)");
+ g.selectCat(1);
+ g.throwAt(chA4.p,chA4.a);
+ for(let k=0;k<180&&g.parcels.length;k++)g.step(1/60);
+ assert.equal(g.combo,4);
+ assert.equal(g.maxCombo,4);
+ assert.equal(g.score,775); // +100 * 3 = +300
+
+ // Boss boost mid-air alters trajectory, emits perfectBeat, consumes once, and misses high -> combo resets to 0!
+ g.selectCat(2);
+ g.throwAt(0.95,-1.25);
+ const vxBefore=g.parcels[0].vx,vyBefore=g.parcels[0].vy;
+ assert.equal(g.action("bossBoost"),true);
+ assert(g.parcels[0].vx>vxBefore&&g.parcels[0].vy<vyBefore);
+ assert.equal(g.action("bossBoost"),false);
+ assert(events.some(e=>e.type==="sound"&&e.payload.name==="perfectBeat"));
+
+ // Let Boss shot miss -> combo resets to 0!
+ for(let k=0;k<220&&g.parcels.length;k++)g.step(1/60);
+ assert.equal(g.combo,0);
+
+ // Ring the bell -> calmTimer jumps to ~3.0s and effectiveWind === 0!
+ const bellAim=findAim(pr=>pr.calmTimer>2.5,1);
+ assert(bellAim,"Should find trajectory to hit swinging bell");
+ g.selectCat(1);
+ g.throwAt(bellAim.p,bellAim.a);
+ for(let k=0;k<180&&g.parcels.length;k++)g.step(1/60);
+ assert(g.calmTimer>2.0,"Bell hit triggers calm wind bonus");
+ assert.equal(g.effectiveWind,0);
+
+ // Wait for train to enter strike zone [680..820] and hit train once (+300 score and +4s bonus once).
+ while(g.timeLeft>10&&(!g.train.active||g.train.x<680||g.train.x>820))g.step(1/60);
+ const trAim=findAim(pr=>pr.trainBonusHit,1);
+ assert(trAim,"Should find trajectory to hit festive cargo train");
+ const timeBefore=g.timeLeft;
+ g.selectCat(1);
+ g.throwAt(trAim.p,trAim.a);
+ for(let k=0;k<180&&!g.trainBonusHit&&g.parcels.length;k++)g.step(1/60);
+ assert.equal(g.trainBonusHit,true);
+ assert(g.timeLeft>timeBefore,"Train bonus adds +4s");
+
+ // Fast-forward remaining timer -> single finish event & locked state.
+ g.step(65);
+ assert.equal(g.finished,true);
+ assert.equal(g.timeLeft,0);
+ assert.equal(g.selectCat(0),false);
+ assert.equal(g.throwAt(0.5,-0.5),false);
+ g.step(5);
+ const finishes=events.filter(e=>e.type==="finish");
+ assert.equal(finishes.length,1);
+ const fin=finishes[0].payload;
+ assert(fin.score>0&&fin.shots>0&&fin.hits>=2);
+ assert(fin.accuracy>=0&&fin.accuracy<=1);
+ assert(fin.catUsed.includes(0)&&fin.catUsed.includes(1)&&fin.catUsed.includes(2));
+});
+
+test("P2-5: deep pit below lastcar gap (1244..1332) triggers chip.y > height+36 recovery onto ownerSafe",()=>{
+ const pit=simulation(2);
+ select(pit,0);
+ pit.walk(845);
+ pit.until(g=>g.cats[0].grounded&&g.cats[0].y===504,120);
+ pit.walk(1095);
+ pit.advance(4,{right:true});
+ const safeBefore={...pit.game.cats[0].safe};
+ pit.action("interact");
+ assert.equal(pit.game.chip.carrier,-1);
+ assert.equal(pit.game.chip.tossed,true);
+ pit.until(g=>!g.chip.tossed,120);
+ assert(pit.events.some(e=>e.type==="notice"&&e.payload.includes("风雪吹回安全平台")));
+ assert.equal(pit.game.chip.carrier,-1);
+ assert.equal(pit.game.chip.x,safeBefore.x);
+ assert.equal(pit.game.chip.y,504);
+});
+
+test("P1-1 & P1-2: direct Node require('./src/engine.js') succeeds without window and step(dt, null) does not throw",()=>{
+ const direct=require("../src/engine.js");
+ assert.equal(typeof direct.RainGame,"function");
+ assert.equal(typeof direct.GiftTossGame,"function");
+ const gt=new direct.GiftTossGame();
+ gt.step(1/60,null);
+ assert(gt.timeLeft<60&&gt.timeLeft>59.9);
 });

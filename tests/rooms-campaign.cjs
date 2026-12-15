@@ -122,8 +122,8 @@ async function run(){
     await parity('two plates open final bridge',s=>s.world.roomIndex===2&&s.world.sim.gates.bridge);
     await exitStation(2,1360);
     await parity('all three clients see final results',s=>s.world.completed&&s.world.results.length===3);
-    if(process.env.RAINLINE_QA_DIR){fs.mkdirSync(process.env.RAINLINE_QA_DIR,{recursive:true});
-      fs.writeFileSync(path.join(process.env.RAINLINE_QA_DIR,'rooms-campaign.json'),JSON.stringify({oneWayDelayMs:50,clients:3,events:evidence},null,2));}
+    if(process.env.MEE_YAO_QA_DIR){fs.mkdirSync(process.env.MEE_YAO_QA_DIR,{recursive:true});
+      fs.writeFileSync(path.join(process.env.MEE_YAO_QA_DIR,'rooms-campaign.json'),JSON.stringify({oneWayDelayMs:50,clients:3,events:evidence},null,2));}
   }catch(e){
     const s=crew[0]?.state;
     if(s)console.error('Last shared state:',JSON.stringify({station:s.world.roomIndex,gate:s.world.sim.gates,chip:s.world.sim.chip,cats:s.world.sim.cats.map(c=>({x:c.x,y:c.y,face:c.face,mode:c.mode,hp:c.hp,stun:c.stun})),notice:s.world.notice}));

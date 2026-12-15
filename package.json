@@ -1,12 +1,12 @@
 {
-  "name": "rainline-station",
-  "version": "1.3.0",
+  "name": "mee-yao",
+  "version": "2.0.0",
   "private": true,
-  "description": "雨线三猫 · 借你一爪，单人离线与好友私房",
+  "description": "咪咦嗷 · 雪夜末班车（Mee-Yao · Snowline Last Train），单人离线与好友私房",
   "scripts": {
     "build": "node build.cjs",
     "start": "node serve.cjs",
-    "test": "node --test tests/mechanics.test.cjs tests/save.test.cjs tests/world.test.cjs tests/rooms.test.cjs tests/room-isolation.test.cjs tests/product-page.test.cjs",
+    "test": "node --test tests/mechanics.test.cjs tests/duel-plugins.test.cjs tests/save.test.cjs tests/world.test.cjs tests/rooms.test.cjs tests/room-isolation.test.cjs tests/product-page.test.cjs",
     "test:browser": "node tests/interface.cjs && node tests/campaign-ui.cjs && node tests/site-release.cjs",
     "rooms": "node server/start.cjs",
     "test:rooms:campaign": "node tests/rooms-campaign.cjs",
