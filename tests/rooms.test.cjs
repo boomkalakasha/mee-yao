@@ -118,15 +118,20 @@ test('paused duel accepts a reconnect within grace; technical expiration or expl
 });
 test('public service limits parent framing and accepts game-origin WS without a site account', async t => {
   assert.throws(()=>config({FRAME_ANCESTORS:'*'}));
+  assert.throws(()=>config({EXTRA_ORIGINS:'*'}));
   assert.throws(()=>config({HOST:'0.0.0.0'}));
-  const app=createRoomServer({ancestors:['https://parent.example']}); t.after(()=>app.close());
+  const extraOrigin='https://mirror.example';
+  const app=createRoomServer({ancestors:['https://parent.example'], extraOrigins:[extraOrigin]}); t.after(()=>app.close());
   app.server.listen(0,'127.0.0.1');await once(app.server,'listening');
   const origin='http://127.0.0.1:'+app.server.address().port;
   const page=await fetch(origin+'/');
   assert.equal(page.status,200);
   assert.match(page.headers.get('content-security-policy'),/frame-ancestors 'self' https:\/\/parent\.example$/);
+  assert.match(page.headers.get('content-security-policy'),/wss:\/\/mirror\.example/);
   const bad=new WebSocket(origin+'/rooms',{origin:'https://parent.example'});
   const [badError]=await once(bad,'error');assert.match(badError.message,/403/);
+  const wsExtra=new WebSocket(origin+'/rooms',{origin:extraOrigin});
+  await once(wsExtra,'open');wsExtra.close();await once(wsExtra,'close');
   const ws=new WebSocket(origin+'/rooms',{origin});
   const messages=[];ws.on('message',buf=>messages.push(JSON.parse(buf)));
   await once(ws,'open');ws.send(JSON.stringify({type:'create'}));

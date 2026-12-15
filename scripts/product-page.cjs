@@ -2,11 +2,11 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const repository = 'https://github.com/boomkalakasha/rainline-station';
+const repository = 'https://github.com/boomkalakasha/mee-yao';
 const logo = 'assets/brand/boomkalakasha/watermark-auto.svg';
 const requiredImages = [logo, 'assets/cover.jpg', 'docs/game/station-relay.png', 'docs/game/duel-board.png'];
 const online = 'https://boomkalakasha.fun/';
-const playable = repository + '/releases/latest/download/Rainline-Station.html';
+const playable = repository + '/releases/latest/download/Mee-Yao.html';
 
 function linksAndImages(markdown) {
   const links = new Set();
@@ -42,7 +42,7 @@ function checkPage(name, markdown, version, exists) {
   if (entryLinks[0]!==online || entryLinks[1]!==playable) errors.push(name+' must offer online play before the offline download');
   const allowedUrls = new Set([online, playable, repository+'/releases', repository+'/releases/latest',
     repository+'/issues', 'http://127.0.0.1:18982/', 'http://127.0.0.1:18741/', 'http://127.0.0.1:18982']);
-  for (const asset of ['Rainline-Station-v'+version+'.zip','Rainline-Rooms-v'+version+'-linux-amd64.tar','SHA256SUMS.txt']) {
+  for (const asset of ['Mee-Yao-v'+version+'.zip','Mee-Yao-Rooms-v'+version+'-linux-amd64.tar','SHA256SUMS.txt']) {
     const downloads = [repository+'/releases/download/v'+version+'/'+asset, repository+'/releases/latest/download/'+asset];
     for (const url of downloads) allowedUrls.add(url);
     if (!downloads.some(url=>links.has(url))) errors.push(name+' missing release download: '+asset);

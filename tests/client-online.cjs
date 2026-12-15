@@ -58,7 +58,7 @@ async function player(br,origin,mobile=false,soloBefore=false) {
     await page.keyboard.press('Escape');
     await page.locator('[data-act="home"]').click();
   }
-  p.offlineSave=await page.evaluate(()=>localStorage.getItem('rainline.station.save.v1'));
+  p.offlineSave=await page.evaluate(()=>localStorage.getItem('mee-yao.save.v1'));
   if (soloBefore) assert(p.offlineSave);
   await page.locator('#online-start').click();
   return p;
@@ -266,7 +266,7 @@ async function campaign(players) {
     assert.equal(p.state.world.sim.damage,players[0].state.world.sim.damage);
     assert.equal(p.state.world.sim.chip.carrier,players[0].state.world.sim.chip.carrier);
     assert.match(await p.page.locator('#net-dlg-title').innerText(),/全线广播/);
-    assert.equal(await p.page.evaluate(()=>localStorage.getItem('rainline.station.save.v1')),p.offlineSave);
+    assert.equal(await p.page.evaluate(()=>localStorage.getItem('mee-yao.save.v1')),p.offlineSave);
   }
   mark('all three clients finish the original campaign; online session never writes the offline save');
 }

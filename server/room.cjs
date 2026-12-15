@@ -111,8 +111,10 @@ class Room {
     if (seatsReleased) this.syncSeats();
     if (!this.duel) return;
     const old = this.duel.phase;
+    const oldVersion = this.duel.stateVersion;
     this.duel.maintain(now, seat => this.connected(seat));
     this.settleChange(old, now);
+    if (this.duel && this.duel.stateVersion !== oldVersion) this.dirty = true;
     if (terminal(this.duel) && this.duel.deadline <= now) {
       this.duel = null;
       this.dirty = true;

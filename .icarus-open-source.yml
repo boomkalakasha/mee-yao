@@ -1,6 +1,6 @@
 schemaVersion: 1
 project:
-  name: rainline-station
+  name: mee-yao
   languages: [en, zh-CN]
 target:
   requiredFiles: [README.en.md, README.md, LICENSE, SECURITY.md]

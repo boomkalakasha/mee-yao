@@ -25,7 +25,7 @@ for(const name of ['README.md','README.en.md']){
    assert(check(source.replaceAll(online,'#online')+hidden).some(s=>s.includes(online)));
    assert(check(source.replaceAll(online,'#online')+'\n```md\n[Online game]('+online+')\n```').some(s=>s.includes(online)));
    assert(check(source,requiredImages[2]).some(s=>s.includes(requiredImages[2])));
-   assert(check(source.replaceAll('Rainline-Station-v'+version+'.zip','old.zip')).some(s=>s.includes('.zip')));
+   assert(check(source.replaceAll('Mee-Yao-v'+version+'.zip','old.zip')).some(s=>s.includes('.zip')));
    assert(check(source.replaceAll('SHA256SUMS.txt','absent.txt')).some(s=>s.includes('SHA256SUMS')));
  });
 }

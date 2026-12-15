@@ -264,3 +264,57 @@ test('invalid station transfers are rejected rather than partially applied', () 
   assert.deepEqual(new World({version:1,room:0,results:[]}).snapshot().entryCheckpoint,
     {version:1,room:0,results:[]});
 });
+
+test('Block 1 world snapshot exposes telemetry fields, online chip short-toss works, and checkpoint whitelist stays strict', () => {
+  const {world,advance,hold,press,walk} = runWorld([0,1,2]);
+  const snap = world.snapshot(10);
+  assert.ok(snap.sim.stats && Array.isArray(snap.sim.collectibles) && Array.isArray(snap.sim.giftPads));
+  assert.equal(snap.sim.stats.perCat.length, 3);
+  walk(1, 50);
+  walk(2, 60);
+  walk(0, 220);
+  world.input(0, {right: true, actions: ['interact']});
+  advance(2);
+  assert.equal(world.sim.chip.carrier, -1);
+  assert.equal(world.sim.chip.tossed, true);
+  assert.throws(() => new World({version:1, room:1, results:[{time:5,damage:0,rescues:0,firstTrain:false,stats:{}}]}), err => err.code==='bad-checkpoint');
+});
+
+test('Block 3 World.snapshot attaches live stats and three deterministic awards upon campaign completion', () => {
+  const {world,advance,until,press,walk,board} = runWorld([0,1,2]);
+  assert.equal(world.snapshot(10).awards, undefined);
+  assert.ok(world.snapshot(10).stats);
+  // Record a duel win for Bailey (seat 1) and friendly fire for Boss (seat 2).
+  assert.equal(world.reward(1, 0, 500, 1), true);
+  // Complete full 3-station campaign.
+  press(2, 'brace');
+  press(0, 'attack');
+  until(() => world.sim.gates.bridge);
+  board();
+  walk(1, 444);
+  until(() => world.sim.cats[1].grounded && world.sim.cats[1].y === 466);
+  press(1, 'attack');
+  holdHelper();
+  function holdHelper() {
+    world.input(1, {right: true});
+    until(() => world.sim.cats[1].x >= 614);
+  }
+  walk(1, 635); press(1, 'interact'); advance();
+  walk(1, 684); press(1, 'interact'); advance();
+  board();
+  press(0, 'brace'); press(1, 'brace'); advance();
+  while (Math.floor(world.sim.time / .56) % 3 !== 1) advance();
+  press(2, 'attack');
+  until(() => world.sim.gates.bridge);
+  board();
+  assert.equal(world.completed, true);
+  const doneSnap = world.snapshot(2000);
+  assert.ok(doneSnap.stats);
+  assert.equal(doneSnap.awards.length, 3);
+  assert.deepEqual(doneSnap.awards.map(a => a.catId), [0, 1, 2]);
+  assert.ok(doneSnap.awards.every(a => typeof a.badge === 'string' && typeof a.title === 'string' && a.title.length > 0 && typeof a.detail === 'string'));
+  assert.equal(doneSnap.awards[1].title, '站台单挑王');
+  assert.deepEqual(world.snapshot(2000).awards, doneSnap.awards);
+  // Whitelist on checkpoint remains untouched.
+  assert.deepEqual(Object.keys(doneSnap.entryCheckpoint.results[0]).sort(), ['damage','firstTrain','rescues','reservation','time']);
+});

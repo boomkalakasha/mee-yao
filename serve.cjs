@@ -11,5 +11,5 @@ http.createServer((req,res)=>{
   if(err){res.writeHead(500).end('Build the game first.');return;}
   res.writeHead(200,{'Content-Type':name.endsWith('.js')?'application/javascript; charset=utf-8':'text/html; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});res.end(req.method==='HEAD'?undefined:data);
  });
-}).on('error',e=>{console.error('Local server:',e.message);process.exitCode=1;}).listen(port,'127.0.0.1',()=>console.log('Rainline is ready at http://127.0.0.1:'+port+'/   (Ctrl+C to stop)'));
+}).on('error',e=>{console.error('Local server:',e.message);process.exitCode=1;}).listen(port,'127.0.0.1',()=>console.log('Mee-Yao is ready at http://127.0.0.1:'+port+'/   (Ctrl+C to stop)'));
 

@@ -16,8 +16,8 @@ const seats = [0, 1, 2];
 const buttons = ['left', 'right', 'up', 'down', 'attack', 'interact'];
 const actions = new Set(['jump', 'attack', 'brace', 'interact', 'dash']);
 const paintFields = ['time', 'active', 'roomIndex', 'cats', 'chip', 'platforms', 'crates',
-  'plates', 'switches', 'hazards', 'effects', 'gates', 'damage', 'rescues', 'exitCount',
-  'firstTrain', 'trainLeft', 'reservation', 'route', 'cleared'];
+  'plates', 'switches', 'hazards', 'giftPads', 'collectibles', 'banter', 'stats', 'effects',
+  'gates', 'damage', 'rescues', 'exitCount', 'firstTrain', 'trainLeft', 'reservation', 'route', 'cleared'];
 const rewardMs = 120_000;
 const seatValid = n => Number.isInteger(n) && n >= 0 && n < seats.length;
 
@@ -41,6 +41,17 @@ function readCheckpoint(data) {
   return {room:data.room, results:data.results.map(checkpointTicket)};
 }
 
+function createCampaignStats() {
+  return {
+    relays: 0, airRelays: 0, maxRelayChain: 0, maxLaunchSpeed: 0,
+    friendlyHits: 0, falls: 0, perfectBeats: 0, collectibles: 0, collectiblesTotal: 0,
+    perCat: [0, 1, 2].map(() => ({
+      activeTime: 0, attacks: 0, relaysGiven: 0, relaysReceived: 0,
+      friendlyHitsDealt: 0, falls: 0, rescuesGiven: 0, catches: 0, recoils: 0
+    }))
+  };
+}
+
 class World {
   constructor(checkpoint) {
     const start = checkpoint === undefined ? {room:0, results:[]} : readCheckpoint(checkpoint);
@@ -55,6 +66,9 @@ class World {
     this.results = start.results;
     this.completed = false;
     this.notice = '';
+    this.duelWins = [0, 0, 0];
+    this.campaignStats = createCampaignStats();
+    this._cachedAwards = null;
     this.openStation(start.room);
   }
 
@@ -164,7 +178,8 @@ class World {
     const previousLock = game.holdLock;
     game.active = id;
     if (action === 'interact') game.holdLock = Math.max(0, this.interactAfter[id] - game.time);
-    try { return game.action(action, argument); }
+    const arg = action === 'interact' && argument === undefined ? this.held[id] : argument;
+    try { return game.action(action, arg); }
     finally {
       if (action === 'interact') this.interactAfter[id] = game.time + game.holdLock;
       game.holdLock = previousLock;
@@ -277,7 +292,66 @@ class World {
     this.lastSettledOrdinal = ordinal;
     this.now = Math.max(this.now, nowMs);
     this.rewards.set(this.pairKey(winner, loser), {winner, loser, expiresAt: this.now + rewardMs});
+    this.duelWins[winner]++;
     return true;
+  }
+
+  _recordStationStats(station) {
+    const st = station?.stats;
+    if (!st) return;
+    const c = this.campaignStats;
+    for (const k of ['relays', 'airRelays', 'friendlyHits', 'falls', 'perfectBeats', 'collectibles', 'collectiblesTotal']) {
+      c[k] += st[k] || 0;
+    }
+    c.maxRelayChain = Math.max(c.maxRelayChain, st.maxRelayChain || 0);
+    c.maxLaunchSpeed = Math.max(c.maxLaunchSpeed, st.maxLaunchSpeed || 0);
+    if (Array.isArray(st.perCat)) {
+      for (let i = 0; i < 3; i++) {
+        const src = st.perCat[i];
+        if (!src) continue;
+        for (const key of Object.keys(c.perCat[i])) c.perCat[i][key] += src[key] || 0;
+      }
+    }
+  }
+
+  computeAwards() {
+    if (this._cachedAwards) return this._cachedAwards;
+    const c = this.campaignStats;
+    const bestOf = fn => {
+      let bestId = -1, bestVal = 0;
+      for (let id = 0; id < 3; id++) {
+        const v = fn(id);
+        if (v > bestVal) { bestVal = v; bestId = id; }
+      }
+      return {id: bestId, val: bestVal};
+    };
+    const candidates = [];
+    const recoilTop = bestOf(id => c.perCat[id].recoils);
+    if (recoilTop.id >= 0) candidates.push({catId: recoilTop.id, badge: 'shield', title: '头铁硬汉', detail: `触发对决保护反伤 ${recoilTop.val} 次`});
+    const ffTop = bestOf(id => c.perCat[id].friendlyHitsDealt);
+    if (ffTop.id >= 0) candidates.push({catId: ffTop.id, badge: 'spark', title: '合法内鬼', detail: `友伤队友 ${ffTop.val} 次，聚会笑点担当`});
+    const fallTop = bestOf(id => c.perCat[id].falls);
+    if (fallTop.id >= 0) candidates.push({catId: fallTop.id, badge: 'splash', title: '雪夜跳水王', detail: `落坑 ${fallTop.val} 次依然坚持归队`});
+    const duelTop = bestOf(id => this.duelWins[id]);
+    if (duelTop.id >= 0) candidates.push({catId: duelTop.id, badge: 'trophy', title: '站台单挑王', detail: `1v1 站台对决获胜 ${duelTop.val} 场`});
+    const relayTop = bestOf(id => c.perCat[id].relaysGiven + c.perCat[id].relaysReceived);
+    if (relayTop.id >= 0) candidates.push({catId: relayTop.id, badge: 'relay', title: '黄金接力爪', detail: `参与接力配合 ${relayTop.val} 次`});
+    if (c.perfectBeats > 0) candidates.push({catId: 2, badge: 'beat', title: '节拍指挥官', detail: `踩准第 2 拍声浪 ${c.perfectBeats} 次`});
+    const rescueTop = bestOf(id => c.perCat[id].rescuesGiven + c.perCat[id].catches);
+    if (rescueTop.id >= 0) candidates.push({catId: rescueTop.id, badge: 'heart', title: '雪夜急救员', detail: `救援及拉起同伴 ${rescueTop.val} 次`});
+
+    const chosen = new Map();
+    for (const item of candidates) {
+      if (!chosen.has(item.catId)) chosen.set(item.catId, item);
+    }
+    const fallbacks = [
+      {catId: 0, badge: 'collar', title: '金项圈领航员', detail: '挥爪开路，全程带队准点进站'},
+      {catId: 1, badge: 'glasses', title: '墨镜潜行手', detail: '滑铲钻槽、飞檐拉闸干脆利落'},
+      {catId: 2, badge: 'phones', title: '驯鹿电台音浪师', detail: '稳控全队雪夜三拍节奏'}
+    ];
+    for (let id = 0; id < 3; id++) if (!chosen.has(id)) chosen.set(id, fallbacks[id]);
+    this._cachedAwards = [0, 1, 2].map(id => chosen.get(id));
+    return this._cachedAwards;
   }
 
   tick(dt, nowMs) {
@@ -313,6 +387,7 @@ class World {
       return;
     }
     if (this.finishedStation) {
+      this._recordStationStats(this.finishedStation);
       this.results.push({...this.finishedStation});
       this.finishedStation = null;
       if (game.roomIndex + 1 < RainLevels.length) this.openStation(game.roomIndex + 1);
@@ -336,7 +411,9 @@ class World {
     return structuredClone({
       roomIndex:game.roomIndex, completed:this.completed, checkpoint:game.roomIndex, results:this.results,
       entryCheckpoint:{version:1,room:game.roomIndex,results:this.results.slice(0,game.roomIndex).map(checkpointTicket)},
-      notice:this.notice, sim:paint, humanSeatIds:[...this.humans], pendingSeatIds:[...this.members].filter(id=>!this.humans.has(id)),
+      notice:this.notice, sim:paint, stats:game.stats,
+      ...(this.completed ? {awards: this.computeAwards()} : {}),
+      humanSeatIds:[...this.humans], pendingSeatIds:[...this.members].filter(id=>!this.humans.has(id)),
       frozenSeatIds:[...this.frozen],rewards:[...this.rewards.values()].filter(entry=>entry.expiresAt>nowMs),
     });
   }

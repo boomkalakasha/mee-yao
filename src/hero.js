@@ -9,30 +9,40 @@
   const ctx = canvas.getContext('2d');
   const home = document.getElementById('home');
   const palette = [
-    { color: '#ffd187', glow: 'rgba(255,209,135,.32)', tip: 'Goldie · 蓄力横扫 · 一爪送队友越过断桥' },
-    { color: '#8edbd2', glow: 'rgba(142,219,210,.32)', tip: 'Bailey · 贴地滑铲 · 穿低槽、攀白檐、接应同伴' },
-    { color: '#ff8476', glow: 'rgba(255,132,118,.32)', tip: 'Boss · 双向声浪 · 第二拍发招推进更远' }
+    { color: '#f6c46d', glow: 'rgba(246,196,109,.28)', tip: 'Goldie · 金铃围巾 · 蓄力横扫送队友越过雪夜断桥' },
+    { color: '#8edbd2', glow: 'rgba(142,219,210,.28)', tip: 'Bailey · 圣诞毛线帽 · 冰面高速滑铲与抓檐接应' },
+    { color: '#ff8476', glow: 'rgba(255,132,118,.28)', tip: 'Boss · 驯鹿耳机 · 踩中第二拍发出八音雪浪' }
   ];
   const reduceQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   let width = 0, height = 0, dpr = 1, raf = 0, last = 0, selected = 0;
-  let targetTiltX = 0, targetTiltY = 0, tiltX = 0, tiltY = 0;
   let pointerX = 0.68, pointerY = 0.42, activeHover = false;
 
-  const drops = Array.from({ length: 64 }, (_, i) => ({
+  const farSnow = Array.from({ length: 46 }, (_, i) => ({
     x: ((i * 73) % 1000) / 1000,
     y: ((i * 197) % 1000) / 1000,
-    len: 14 + (i % 5) * 7,
-    speed: 0.65 + (i % 7) * 0.14,
-    alpha: 0.14 + (i % 4) * 0.09,
-    hue: i % 5 === 0 ? '#ffd187' : i % 7 === 0 ? '#ff8476' : '#8edbd2'
+    r: 1.0 + (i % 3) * 0.55,
+    speed: 0.055 + (i % 6) * 0.015,
+    sway: 0.012 + (i % 4) * 0.004,
+    phase: i * 0.71,
+    alpha: 0.24 + (i % 4) * 0.08,
+    hue: i % 5 === 0 ? '#d8f3f0' : '#f4f8fb'
   }));
-  const motes = Array.from({ length: 22 }, (_, i) => ({
+  const nearSnow = Array.from({ length: 24 }, (_, i) => ({
     x: ((i * 131 + 41) % 1000) / 1000,
     y: ((i * 257 + 19) % 1000) / 1000,
-    r: 1.1 + (i % 3) * 0.85,
-    speed: 0.04 + (i % 4) * 0.02,
-    phase: i * 0.8,
-    hue: i % 3 === 0 ? '#ffd187' : '#8edbd2'
+    r: 1.9 + (i % 3) * 1.15,
+    speed: 0.1 + (i % 5) * 0.025,
+    sway: 0.022 + (i % 3) * 0.007,
+    phase: i * 1.15,
+    alpha: 0.34 + (i % 4) * 0.1,
+    hue: i % 3 === 0 ? '#ffe5b0' : '#fff8ee'
+  }));
+  const stringLights = Array.from({ length: 10 }, (_, i) => ({
+    x: 0.42 + i * 0.058,
+    y: 0.08 + Math.sin(i * 0.7) * 0.045,
+    r: 18 + (i % 3) * 7,
+    phase: i * 0.9,
+    hue: i % 4 === 0 ? '#ff8476' : i % 3 === 0 ? '#8edbd2' : '#f6c46d'
   }));
   const bursts = [];
   const ripples = [];
@@ -50,8 +60,8 @@
     canvas.height = Math.round(height * dpr);
   }
   function spawnRipple(nx, ny, color) {
-    ripples.push({ x: nx * width, y: ny * height, r: 4, max: 38 + Math.random() * 24, life: 0.75, maxLife: 0.75, color });
-    if (ripples.length > 26) ripples.shift();
+    ripples.push({ x: nx * width, y: ny * height, r: 4, max: 36 + Math.random() * 22, life: 0.78, maxLife: 0.78, color });
+    if (ripples.length > 22) ripples.shift();
   }
   function triggerCatFx(idx, originX = 0.72, originY = 0.56) {
     selected = idx;
@@ -84,83 +94,67 @@
     const dt = Math.min(0.05, Math.max(0.001, (now - (last || now)) / 1000));
     last = now;
     const isReduced = reduced();
-
-    tiltX += (targetTiltX - tiltX) * Math.min(1, dt * 10);
-    tiltY += (targetTiltY - tiltY) * Math.min(1, dt * 10);
-    if (isReduced) { tiltX = 0; tiltY = 0; }
-    cover.style.setProperty('--rx', tiltX.toFixed(3) + 'deg');
-    cover.style.setProperty('--ry', tiltY.toFixed(3) + 'deg');
-    cover.style.setProperty('--mx', (pointerX * 100).toFixed(1) + '%');
-    cover.style.setProperty('--my', (pointerY * 100).toFixed(1) + '%');
+    if (isReduced) { bursts.length = 0; ripples.length = 0; }
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
 
     const t = now / 1000;
-    // Cyber rain streaks + wet pavement reflections
-    ctx.lineCap = 'round';
-    for (const d of drops) {
-      if (!isReduced) {
-        d.y += d.speed * dt;
-        d.x -= d.speed * 0.14 * dt;
-        if (d.y > 0.93) {
-          if (Math.random() < 0.28) {
-            ripples.push({
-              x: d.x * width,
-              y: (0.86 + Math.random() * 0.1) * height,
-              r: 2,
-              max: 16 + Math.random() * 14,
-              life: 0.45,
-              maxLife: 0.45,
-              color: d.hue
-            });
-            if (ripples.length > 26) ripples.shift();
-          }
-          d.y = -0.05;
-          d.x = Math.random() * 1.12;
-        }
-        if (d.x < -0.1) d.x += 1.15;
-      }
-      const x1 = d.x * width, y1 = d.y * height;
-      ctx.globalAlpha = d.alpha * (activeHover ? 1.15 : 0.92);
-      ctx.strokeStyle = d.hue;
-      ctx.lineWidth = 1.1;
+    // Warm golden Christmas canopy fairy lights
+    for (const light of stringLights) {
+      const lx = light.x * width, ly = light.y * height;
+      const pulse = isReduced ? 0.58 : 0.45 + 0.55 * Math.sin(t * 1.8 + light.phase);
+      const grad = ctx.createRadialGradient(lx, ly, 1, lx, ly, light.r);
+      grad.addColorStop(0, light.hue);
+      grad.addColorStop(1, 'transparent');
+      ctx.globalAlpha = 0.14 * pulse;
+      ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x1 - d.len * 0.16, y1 + d.len);
-      ctx.stroke();
-    }
-
-    // Floating ambient neon motes
-    for (const m of motes) {
-      if (!isReduced) {
-        m.y -= m.speed * dt;
-        if (m.y < 0.04) { m.y = 0.94; m.x = 0.3 + Math.random() * 0.68; }
-      }
-      const pulse = isReduced ? 0.5 : 0.45 + 0.55 * Math.sin(t * 2.5 + m.phase);
-      ctx.globalAlpha = 0.25 * pulse;
-      ctx.fillStyle = m.hue;
-      ctx.beginPath();
-      ctx.arc((m.x + (isReduced ? 0 : Math.sin(t + m.phase) * 0.008)) * width, m.y * height, m.r, 0, Math.PI * 2);
+      ctx.arc(lx, ly, light.r, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Wet ground neon ripples
+    // Dual-layer snowfall
+    for (const layer of [farSnow, nearSnow]) {
+      const isNear = layer === nearSnow;
+      for (const f of layer) {
+        if (!isReduced) {
+          f.y += f.speed * dt;
+          f.x += (-0.018 + Math.sin(t * 1.4 + f.phase) * f.sway) * dt;
+          if (f.y > 0.96) {
+            if (isNear && Math.random() < 0.16) spawnRipple(f.x, 0.86 + Math.random() * 0.09, f.hue);
+            f.y = -0.04;
+            f.x = Math.random() * 1.08;
+          }
+          if (f.x < -0.05) f.x += 1.08;
+          else if (f.x > 1.05) f.x -= 1.08;
+        }
+        const fx = (f.x + (isReduced ? 0 : Math.sin(t + f.phase) * 0.004)) * width;
+        const fy = f.y * height;
+        ctx.globalAlpha = f.alpha * (activeHover ? 1.12 : 0.94);
+        ctx.fillStyle = f.hue;
+        ctx.beginPath();
+        ctx.arc(fx, fy, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Soft snow ground ripples
     for (let i = ripples.length - 1; i >= 0; i--) {
       const r = ripples[i];
       if (!isReduced) r.life -= dt;
       if (r.life <= 0) { ripples.splice(i, 1); continue; }
       const p = 1 - r.life / r.maxLife;
       const rad = r.r + p * r.max;
-      ctx.globalAlpha = (1 - p) * 0.55;
+      ctx.globalAlpha = (1 - p) * 0.42;
       ctx.strokeStyle = r.color;
-      ctx.lineWidth = 1.3;
+      ctx.lineWidth = 1.25;
       ctx.beginPath();
       ctx.ellipse(r.x, r.y, rad, rad * 0.28, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
 
-    // Signature cat energy bursts
+    // Signature cat bursts
     for (let i = bursts.length - 1; i >= 0; i--) {
       const b = bursts[i];
       if (!isReduced) b.life -= dt;
@@ -172,7 +166,6 @@
       ctx.globalAlpha = alpha * 0.85;
       ctx.strokeStyle = b.color;
       if (b.type === 0) {
-        // Goldie crescent claw slashes
         for (let k = -1; k <= 1; k++) {
           ctx.lineWidth = (3.2 - Math.abs(k) * 0.8) * alpha;
           ctx.beginPath();
@@ -180,7 +173,6 @@
           ctx.stroke();
         }
       } else if (b.type === 1) {
-        // Bailey hyper-speed dash streaks
         for (let k = -2; k <= 2; k++) {
           const sx = -90 + p * 180 + k * 14;
           ctx.lineWidth = 2.2 * alpha;
@@ -190,7 +182,6 @@
           ctx.stroke();
         }
       } else {
-        // Boss sonic shockwave rings
         for (let k = 0; k < 3; k++) {
           const rp = Math.max(0, p - k * 0.12);
           if (rp <= 0) continue;
@@ -222,16 +213,12 @@
     pointerX = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
     pointerY = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
     activeHover = true;
-    targetTiltY = (pointerX - 0.5) * 3.4;
-    targetTiltX = (0.5 - pointerY) * 2.6;
-    if (!reduced() && Math.random() < 0.16) {
-      spawnRipple(pointerX, Math.max(0.72, pointerY), palette[selected].color);
+    if (!reduced() && Math.random() < 0.14) {
+      spawnRipple(pointerX, Math.max(0.74, pointerY), palette[selected].color);
     }
   });
   cover.addEventListener('pointerleave', () => {
     activeHover = false;
-    targetTiltX = 0;
-    targetTiltY = 0;
   });
   cover.addEventListener('pointerdown', event => {
     if (event.target.closest('button, a')) return;
@@ -243,7 +230,8 @@
   });
 
   if (dock) {
-    dock.querySelectorAll('[data-hero-cat]').forEach(btn => {
+    const pills = Array.from(dock.querySelectorAll('[data-hero-cat]'));
+    pills.forEach(btn => {
       const idx = Number(btn.dataset.heroCat);
       btn.addEventListener('mouseenter', () => triggerCatFx(idx, [0.35, 0.56, 0.78][idx], 0.52));
       btn.addEventListener('click', () => {
@@ -251,12 +239,24 @@
         window.RainSound?.play?.(['swipe', 'slide', 'pulse'][idx]);
         triggerCatFx(idx, [0.35, 0.56, 0.78][idx], 0.52);
       });
+      btn.addEventListener('keydown', e => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        const nextIdx = (idx + (e.key === 'ArrowRight' ? 1 : pills.length - 1)) % pills.length;
+        const target = pills[nextIdx];
+        if (target) {
+          target.focus();
+          triggerCatFx(nextIdx, [0.35, 0.56, 0.78][nextIdx], 0.52);
+        }
+      });
     });
   }
 
   window.addEventListener('resize', resize);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) start(); });
-  window.addEventListener('rainline:home-refresh', start);
+  window.addEventListener('mee-yao:home-refresh', start);
   triggerCatFx(0);
+  if (reduced()) cover.classList.add('is-entered');
+  else requestAnimationFrame(() => cover.classList.add('is-entered'));
   start();
 })();

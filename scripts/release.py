@@ -11,7 +11,7 @@ from pathlib import Path, PurePosixPath
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-REPOSITORY = 'boomkalakasha/rainline-station'
+REPOSITORY = 'boomkalakasha/mee-yao'
 
 def git(*args):
     return subprocess.check_output(['git', *args], cwd=ROOT)
@@ -33,8 +33,8 @@ def digest(path):
         return hashlib.file_digest(handle,'sha256').hexdigest()
 
 def names(version):
-    return ('Rainline-Station.html','Rainline-Station-v'+version+'.zip',
-            'Rainline-Rooms-v'+version+'-linux-amd64.tar')
+    return ('Mee-Yao.html','Mee-Yao-v'+version+'.zip',
+            'Mee-Yao-Rooms-v'+version+'-linux-amd64.tar')
 
 def write_archive(path, files, prefix):
     with zipfile.ZipFile(path,'w') as archive:
@@ -49,7 +49,7 @@ def inspect_sources(out, files, version):
     html, package, _ = names(version)
     if (out/html).read_bytes() != files['index.html']:
         raise ValueError('The portable game differs from the source revision')
-    prefix = 'Rainline-Station-v'+version+'/'
+    prefix = 'Mee-Yao-v'+version+'/'
     with zipfile.ZipFile(out/package) as archive:
         actual=archive.namelist()
         if len(actual)!=len(files) or set(actual)!={prefix+k for k in files}:
@@ -62,16 +62,16 @@ def pack(args,out,files,version):
     html, package, image = names(version)
     expected=[html,package]
     (out/html).write_bytes(files['index.html'])
-    write_archive(out/package,files,'Rainline-Station-v'+version+'/')
+    write_archive(out/package,files,'Mee-Yao-v'+version+'/')
     inspect_sources(out,files,version)
     if args.image:
-        with tempfile.TemporaryDirectory(prefix='rainline-build-') as temp:
+        with tempfile.TemporaryDirectory(prefix='mee-yao-build-') as temp:
             context=Path(temp)
             for name,data in files.items():
                 member=context/name
                 member.parent.mkdir(parents=True,exist_ok=True)
                 member.write_bytes(data)
-            tag='rainline-rooms:'+version
+            tag='mee-yao-rooms:'+version
             subprocess.run(['docker','build','--platform','linux/amd64','-t',tag,'.'],cwd=context,check=True)
             subprocess.run(['docker','save','--output',str(out/image),tag],check=True)
         expected.append(image)
@@ -79,7 +79,7 @@ def pack(args,out,files,version):
     (out/'SHA256SUMS.txt').write_bytes(checksum.encode('ascii'))
 
 def download(url,dest):
-    request=urllib.request.Request(url,headers={'User-Agent':'Rainline-Release-Verification'})
+    request=urllib.request.Request(url,headers={'User-Agent':'Mee-Yao-Release-Verification'})
     with urllib.request.urlopen(request,timeout=90) as response, dest.open('wb') as write:
         shutil.copyfileobj(response,write)
 
