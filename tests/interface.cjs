@@ -443,6 +443,7 @@ async function run() {
      for(let c=0;c<4;c++)cells[5*7+c]=0;
      s.duel.gameState={cells,lastCol:3,lastRow:5,winCells:[35,36,37,38]};
     });
+    await pkp.waitForFunction(()=>document.querySelectorAll(".net-c4-cell.is-win").length===4&&document.querySelectorAll(".net-c4-cell.is-last").length===1);
     assert.equal(await pkp.locator(".net-c4-cell.is-win").count(),4);
     assert.equal(await pkp.locator(".net-c4-cell.is-last").count(),1);
     for(const vp of [{width:1280,height:720},{width:844,height:390},{width:844,height:320},{width:390,height:844}]){
