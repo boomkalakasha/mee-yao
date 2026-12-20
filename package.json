@@ -12,6 +12,7 @@
     "test:rooms:campaign": "node tests/rooms-campaign.cjs",
     "test:browser:online": "node tests/client-online.cjs",
     "test:browser:checkpoint": "node tests/checkpoint-browser.cjs",
+    "test:browser:webgl": "node tests/webgl-smoke.cjs",
     "test:docs": "node scripts/product-page.cjs"
   },
   "engines": {

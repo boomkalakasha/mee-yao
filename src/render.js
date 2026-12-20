@@ -681,7 +681,7 @@ class RainRenderer {
       this._hitStop=0;this._shake=0;this._frozenT=rawT;
       this._lastRelays=relays;this._lastDamage=dmg;this._lastBridge=bridgeOn;
       this._trails=[[],[],[]];this._puffs=[];
-      this._catPrev=game.cats.map(k=>({grounded:!!k.grounded,x:k.x,stepDist:0,trailT:0,breathT:k.id*.55}));
+      this._catPrev=game.cats.map(k=>({grounded:!!k.grounded,x:k.x,y:k.y,stepDist:0,trailT:0,breathT:k.id*.55}));
       this._dmgFlash=0;this._bridgeFlash=0;
     }else{
       this.camera+=(target-this.camera)*(1-Math.exp(-delta*7));
@@ -740,8 +740,9 @@ class RainRenderer {
     // Update & render cat trails + paw snow puffs / cold breath (render-only state)
     if(!reduced&&delta>0){
       for(const k of game.cats){
-        const prev=this._catPrev[k.id]||(this._catPrev[k.id]={grounded:!!k.grounded,x:k.x,stepDist:0,trailT:0,breathT:k.id*.55});
+        const prev=this._catPrev[k.id]||(this._catPrev[k.id]={grounded:!!k.grounded,x:k.x,y:k.y,stepDist:0,trailT:0,breathT:k.id*.55});
         const trail=this._trails[k.id]||(this._trails[k.id]=[]);
+        if(Math.hypot(k.x-prev.x,k.y-(prev.y??k.y))>120){trail.length=0;prev.stepDist=0;}
         const spd=Math.hypot(k.vx||0,k.vy||0);
         const fast=k.dash>0||k.slide>0||k.flight>0||spd>245;
         prev.trailT+=delta;
@@ -772,6 +773,7 @@ class RainRenderer {
         }
         prev.grounded=!!k.grounded;
         prev.x=k.x;
+        prev.y=k.y;
       }
       for(let q=this._puffs.length-1;q>=0;q--){
         const pf=this._puffs[q];
@@ -792,6 +794,7 @@ class RainRenderer {
           c.save();c.strokeStyle=ACCENT[k.id]||MINT;c.lineCap='round';
           for(let ti=1;ti<=tr.length;ti++){
             const p0=tr[ti-1],p1=ti<tr.length?tr[ti]:k;
+            if(Math.hypot(p1.x-p0.x,p1.y-p0.y)>110)continue;
             c.globalAlpha=(ti/(tr.length+1))*.48;
             c.lineWidth=2+(ti/(tr.length+1))*3.2;
             c.beginPath();c.moveTo(p0.x,p0.y-22);c.lineTo(p1.x,p1.y-22);c.stroke();

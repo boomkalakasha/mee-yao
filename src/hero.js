@@ -33,7 +33,7 @@
   const waves=[];
   const skillFx=[];
   const bursts2d=[];
-  const orbit={rx:.26,ry:.42,vrX:0,vrY:0,pulse:0,dragging:false,moved:0,lx:0,ly:0,dx0:0,dy0:0};
+  const orbit={rx:.26,ry:.42,vrX:0,vrY:0,pulse:0,dragging:false,moved:0,lx:0,ly:0};
   const SNOW_COUNT=600;
   let totalTris=0;
 
@@ -294,7 +294,6 @@
   cover.addEventListener('pointerdown',e=>{
     if(e.target&&e.target.closest&&e.target.closest('button,a'))return;
     orbit.dragging=true;orbit.moved=0;orbit.lx=e.clientX;orbit.ly=e.clientY;
-    orbit.dx0=e.clientX;orbit.dy0=e.clientY;
   });
   window.addEventListener('pointerup',e=>{
     if(!orbit.dragging)return;
@@ -684,8 +683,15 @@
     gl.drawArrays(gl.TRIANGLES,0,mesh.verts);
   }
 
+  function sculptureAnchor(){
+    const aspect=W/Math.max(1,H);
+    const compact=H<480||aspect>1.9;
+    return compact?{ndcX:-0.01,ndcY:0.68,sc:0.34,auraR:0.072}:{ndcX:0.00,ndcY:0.62,sc:0.42,auraR:0.085};
+  }
+
   function renderGL(now){
     if(!gl||!glReady)return;
+    const shaderT=now%3600;
     const pw=Math.max(1,glCanvas.width),ph=Math.max(1,glCanvas.height);
     gl.viewport(0,0,pw,ph);
     gl.disable(gl.DEPTH_TEST);
@@ -703,7 +709,7 @@
     gl.uniform2f(uBg.uRes,W,H);
     gl.uniform2f(uBg.uTexSize,texW,texH);
     gl.uniform2f(uBg.uPointer,ptr.x,ptr.y);
-    gl.uniform1f(uBg.uTime,now);
+    gl.uniform1f(uBg.uTime,shaderT);
     gl.uniform3f(uBg.uAccent,accentCur[0],accentCur[1],accentCur[2]);
     for(let i=waves.length-1;i>=0;i--)if(now-waves[i].start>1.45)waves.splice(i,1);
     for(let i=0;i<4;i++){
@@ -724,7 +730,7 @@
       gl.enableVertexAttribArray(uSnow.aExtra);
       gl.vertexAttribPointer(uSnow.aExtra,2,gl.FLOAT,false,24,16);
     }
-    gl.uniform1f(uSnow.uTime,now);
+    gl.uniform1f(uSnow.uTime,shaderT);
     gl.uniform1f(uSnow.uDpr,dpr);
     gl.uniform2f(uSnow.uRes,W,H);
     gl.uniform2f(uSnow.uPointer,ptr.x,ptr.y);
@@ -747,11 +753,11 @@
       gl.uniformMatrix4fv(uMesh.uProj,false,proj);
 
       // Anchor sculpture cleanly in pure open upper-center night sky above the cats
-      const ndcX=0.00,ndcY=0.62;
+      const anc=sculptureAnchor();
       const halfH=dist*Math.tan(fov*0.5);
-      const tx=ndcX*halfH*aspect;
-      const ty=ndcY*halfH+Math.sin(now*1.15)*0.04;
-      const sc=0.42*(1+orbit.pulse*0.08);
+      const tx=anc.ndcX*halfH*aspect;
+      const ty=anc.ndcY*halfH+Math.sin(shaderT*1.15)*0.04;
+      const sc=anc.sc*(1+orbit.pulse*0.08);
       const baseTiltX=orbit.rx+(ptr.y-0.44)*0.45;
       const baseTiltY=orbit.ry+(ptr.x-0.5)*0.65;
       const root=mMul(mTrans(tx,ty,-dist),mScale(sc));
@@ -826,7 +832,8 @@
 
   function drawSculptureAura(now){
     if(!glReady||W<560||H<360)return;
-    const cx=W*0.50,cy=H*0.19,rad=Math.min(W,H)*0.085*(1+orbit.pulse*0.2);
+    const anc=sculptureAnchor();
+    const cx=W*(0.5+anc.ndcX*0.5),cy=H*(0.5-anc.ndcY*0.5),rad=Math.min(W,H)*anc.auraR*(1+orbit.pulse*0.2);
     ctx.save();
     const g=ctx.createRadialGradient(cx,cy,0,cx,cy,rad);
     g.addColorStop(0,`rgba(${Math.round(accentCur[0]*255)},${Math.round(accentCur[1]*255)},${Math.round(accentCur[2]*255)},${(0.18+orbit.pulse*0.18).toFixed(3)})`);
