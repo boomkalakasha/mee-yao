@@ -37,7 +37,7 @@ function runWorld(ids, index=0) {
 }
 
 for (const ids of [[0,1,2],[0,1],[0,2],[1,2]]) {
-  test('three-station campaign from normal inputs, seats '+ids.join('/'),()=>{
+  test('opening three stations from normal inputs reach Station 4, seats '+ids.join('/'),()=>{
     const {world,advance,until,press,hold,walk,board}=runWorld(ids);
     advance();
     if(ids.includes(2)) press(2,'brace');
@@ -63,7 +63,8 @@ for (const ids of [[0,1,2],[0,1],[0,2],[1,2]]) {
     if(ids.includes(2))press(2,'attack');
     until(()=>world.sim.gates.bridge);
     board();
-    assert.equal(world.completed,true);
+    assert.equal(world.sim.roomIndex,3);
+    assert.equal(world.completed,false);
     assert.deepEqual(world.results.map(result=>result.route),['signal','service','duet']);
     const independent=new World();
     assert.equal(independent.snapshot().checkpoint,0);
@@ -239,21 +240,25 @@ test('portable station entries restore prior tickets and bonus, with fresh actor
   first.time=999;
   assert.equal(world.results[0].time,14.5);
   assert.equal(world.results[1].reservation,true);
-  // A finished campaign keeps its complete score and a replayable third-station entrance.
-  world.setHumans([0]);
-  world.finishedStation={time:59,damage:0,rescues:0,firstTrain:true,route:'duet',reservation:false};
-  world.tick(1/60,2);
-  const done=world.snapshot(2);
+  // A finished 8-station campaign keeps its complete score and a replayable final-station entrance.
+  const prior7=Array.from({length:7},(_,i)=>({time:15+i,damage:0,rescues:0,firstTrain:i===2,reservation:i===1||i===6}));
+  const finalEntry={version:1,room:7,results:prior7};
+  const fw=new World(finalEntry);
+  assert.equal(fw.sim.trainBonus,9);
+  fw.setHumans([0]);
+  fw.finishedStation={time:59,damage:0,rescues:0,firstTrain:true,route:'boss',reservation:false};
+  fw.tick(1/60,2);
+  const done=fw.snapshot(2);
   assert.equal(done.completed,true);
-  assert.equal(done.results.length,3);
-  assert.deepEqual(done.entryCheckpoint,view.entryCheckpoint);
+  assert.equal(done.results.length,8);
+  assert.deepEqual(done.entryCheckpoint,finalEntry);
   assert.equal(new World(done.entryCheckpoint).snapshot().completed,false);
 });
 
 test('invalid station transfers are rejected rather than partially applied', () => {
   const ticket={time:2,damage:0,rescues:0,firstTrain:false};
   const pass={version:1, room:1, results:[ticket]};
-  const invalid=[null,[],{}, {...pass,version:2}, {...pass,room:0}, {...pass,room:3},
+  const invalid=[null,[],{}, {...pass,version:2}, {...pass,room:0}, {...pass,room:8},
     {...pass,room:1.25}, {...pass,results:null}, {...pass,results:[]}, {...pass,results:[null]},
     {...pass,prefs:{}}, {...pass,rewards:[]}, {...pass,results:[{...ticket,position:{x:30}}]},
     ...[{time:-1},{time:Infinity},{time:31_536_001},{damage:2.5},{damage:10_000_001},
@@ -280,36 +285,33 @@ test('Block 1 world snapshot exposes telemetry fields, online chip short-toss wo
   assert.throws(() => new World({version:1, room:1, results:[{time:5,damage:0,rescues:0,firstTrain:false,stats:{}}]}), err => err.code==='bad-checkpoint');
 });
 
-test('Block 3 World.snapshot attaches live stats and three deterministic awards upon campaign completion', () => {
-  const {world,advance,until,press,walk,board} = runWorld([0,1,2]);
+test('Block 3 World.snapshot attaches live stats and three deterministic awards upon 8-station campaign completion', () => {
+  const prior7=Array.from({length:7},(_,i)=>({time:15+i,damage:0,rescues:0,firstTrain:i===2,reservation:i===1||i===6}));
+  const world=new World({version:1,room:7,results:prior7});
+  world.setHumans([0,1,2]);
+  let now=0;
+  const advance=(n=1)=>{for(let s=0;s<n;s++)world.tick(1/60,now+=1000/60);};
   assert.equal(world.snapshot(10).awards, undefined);
   assert.ok(world.snapshot(10).stats);
-  // Record a duel win for Bailey (seat 1) and friendly fire for Boss (seat 2).
+  // Record a duel win for Bailey (seat 1).
   assert.equal(world.reward(1, 0, 500, 1), true);
-  // Complete full 3-station campaign.
-  press(2, 'brace');
-  press(0, 'attack');
-  until(() => world.sim.gates.bridge);
-  board();
-  walk(1, 444);
-  until(() => world.sim.cats[1].grounded && world.sim.cats[1].y === 466);
-  press(1, 'attack');
-  holdHelper();
-  function holdHelper() {
-    world.input(1, {right: true});
-    until(() => world.sim.cats[1].x >= 614);
+  // Defeat the 4-HP final plow boss via relay body-checks.
+  const b=world.sim.boss;
+  for(let k=0;k<4;k++){
+    Object.assign(world.sim.cats[0],{x:b.x-30,y:b.y-40,grounded:false,flight:0.8,vx:200,vy:-100,invuln:0});
+    advance(2);
+    if(k<3)advance(80);
   }
-  walk(1, 635); press(1, 'interact'); advance();
-  walk(1, 684); press(1, 'interact'); advance();
-  board();
-  press(0, 'brace'); press(1, 'brace'); advance();
-  while (Math.floor(world.sim.time / .56) % 3 !== 1) advance();
-  press(2, 'attack');
-  until(() => world.sim.gates.bridge);
-  board();
+  assert.equal(world.sim.gates.bridge,true);
+  for(const id of [0,1,2])world.input(id,{right:true});
+  for(let i=0;i<1500&&world.sim.exitCount<3;i++)advance();
+  assert.equal(world.sim.exitCount,3);
+  for(const id of [0,1,2])world.input(id,{});
+  world.input(0,{actions:['interact']});advance();
   assert.equal(world.completed, true);
   const doneSnap = world.snapshot(2000);
   assert.ok(doneSnap.stats);
+  assert.equal(doneSnap.results.length, 8);
   assert.equal(doneSnap.awards.length, 3);
   assert.deepEqual(doneSnap.awards.map(a => a.catId), [0, 1, 2]);
   assert.ok(doneSnap.awards.every(a => typeof a.badge === 'string' && typeof a.title === 'string' && a.title.length > 0 && typeof a.detail === 'string'));

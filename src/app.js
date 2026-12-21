@@ -12,6 +12,7 @@
  const hasGiftToss=()=>typeof window.GiftTossGame==='function'&&typeof window.GiftTossRenderer==='function';
  const TUT_KEY='mee-yao.tutorial.v1';
  const SCHEME_KEY='mee-yao.keyScheme';
+ const TOTAL_ROOMS=RainLevels.length,LAST_ROOM=TOTAL_ROOMS-1;
  let sim=null,render,mode='home',dialogName='',practice=false,selectedRoom=0,commandCat=0,tabFromKey=false,last=0,debt=0,lastHud=0,toastUntil=0,flashTimer=0,summary=null,lastCampaign=[],celebrateTime=0,transitionTimer=0;
  let held={},pendingImport=null,focusBefore=null,manualTab='',ticketTab='speed';
  let gtSim=null,gtRender=null,gtCat=0,gtFinishSaved=false,gtAimDrag=null,gtInput={up:false,down:false,throwHeld:false};
@@ -41,7 +42,7 @@
   if(getKeyScheme()!=='wasd')return str;
   return String(str).replace(/←\s*→\s*或\s*A\s*D|←\s*→（或\s*A\s*D）|←\s*→|←\/→/g,m=>m.includes('（')?'A D（或 ← →）':m.includes('或')?'A D 或 ← →':(m.includes('/')?'A/D':'A D'));
  }
- const TOKEN_RE=/(\[[^\]]+\]|←\s*→|←\/→|A\s*D|A\/D|空格|Shift|Tab|「(?:[123]\s+(?:Goldie|Bailey|Boss)|[^」]{1,4})」|\b(?:Goldie|Bailey|Boss)\b|(?<!\d)(?:[123](?=\s*(?:选|切|→)|、(?=[23])|\/(?=[23]))|(?<=1\/2\/)3|(?<=1\/)2(?=\/3)|(?<=1、2、)3)|(?<=[\s，。、：；/（(]|^)(?:J|K|E)(?=[\s，。！：；/）)]|$))/g;
+ const TOKEN_RE=/(\[[^\]]+\]|←\s*→|←\/→|A\s*D|A\/D|空格|Shift|Tab|「(?:[123]\s+(?:Goldie|Bailey|Boss)|[^」]{1,4})」|\b(?:Goldie|Bailey|Boss)\b|(?<!\d)(?:[123](?=\s*(?:选|切|→)|、(?=[23])|\/(?=[23](?!\s*核)))|(?<=1\/2\/)3|(?<=1\/)2(?=\/3(?!\s*核))|(?<=1、2、)3)|(?<=[\s，。、：；/（(]|^)(?:J|K|E)(?=[\s，。！：；/）)]|$))/g;
  function formatKeysHtml(str){
   const s=adaptKeysText(str);
   let out='',lastIdx=0,m;
@@ -149,11 +150,23 @@
   text('slot-switch',save.inCopy?'切回单人原档':'切到联机副本');
   const gtBtn=$('gift-toss-btn');
   if(gtBtn)gtBtn.hidden=!hasGiftToss();
+  const tutBtn=$('tutorial-btn');
+  if(tutBtn){
+   const pending=!tutorialDone();
+   tutBtn.dataset.tutPending=String(pending);
+   tutBtn.title=pending?'首次游玩建议先完成 5 步操作教学':'随时重温 5 步基础操作教学';
+  }
+ }
+ function syncMuteBtn(){
+  const m=Boolean(save.data.prefs.mute);
+  const b=$('solo-mute');
+  if(b){b.setAttribute('aria-pressed',String(m));b.textContent=m?'已静音':'音效开';b.title=m?'点击恢复音效':'点击快速静音';}
  }
  function applyPrefs(){
   document.body.classList.toggle('touch-on',isTouch());
   document.body.classList.toggle('reduced-motion',isReduced());
   audio.settings();
+  syncMuteBtn();
   if(mode==='home')window.dispatchEvent(new Event('mee-yao:home-refresh'));
  }
  function loadRoom(i,replay=false){
@@ -161,10 +174,10 @@
   home.hidden=true;play.hidden=false;if(giftSection)giftSection.hidden=true;
   document.body.classList.remove('in-gift-toss');document.body.classList.add('in-game');
   if(!render)render=new RainRenderer($('game'));
-  sim=new RainGame(i,onGameEvent);if(i===2&&!practice&&save.data.run?.results?.[1]?.reservation)sim.setTrainBonus(9);last=performance.now();debt=0;toastUntil=0;$('toast').classList.remove('on');
+  sim=new RainGame(i,onGameEvent);if(RainLevels[i]?.firstTrainSeconds&&i>0&&!practice&&save.data.run?.results?.[i-1]?.reservation)sim.setTrainBonus(9);last=performance.now();debt=0;toastUntil=0;$('toast').classList.remove('on');
   const isTut=i===-1;$('skip-tutorial').hidden=!isTut;$('stage').classList.toggle('has-tut',isTut);
   const tName=roomTitle(sim.level);
-  text('room-count',isTut?'启程教学 · 00/03':(replay?'重游 · ':'雪夜车站 · ')+(i+1)+'/3');text('room-name',tName);hud();render.draw(sim,0,{reducedMotion:isReduced(),touch:isTouch()});
+  text('room-count',isTut?'启程教学 · 00/0'+TOTAL_ROOMS:(replay?'重游 · ':'雪夜车站 · ')+(i+1)+'/'+TOTAL_ROOMS);text('room-name',tName);hud();render.draw(sim,0,{reducedMotion:isReduced(),touch:isTouch()});
   const stepsHtml=(sim.level.walkthrough||[]).map((w,idx)=>'<div class="brief-step"><b>'+(idx+1)+'</b><span>'+formatKeysHtml(w.text.replace(/^\d+\/\d+\s+/,''))+'</span></div>').join('');
   const acts=isTut
     ?button('go','进入教学站　→','primary')+button('skip-tutorial','跳过教学，直接第一站')+button('home','主菜单')
@@ -178,7 +191,14 @@
    $('skip-tutorial').hidden=true;$('tutorial-bar').hidden=true;if(stageBubble)stageBubble.hidden=true;
    audio.play('depart');
    const tr=$('stage-transition');
-   tr.querySelectorAll('.tr-step').forEach(node=>{const st=Number(node.dataset.st);node.classList.toggle('done',st<nextIndex);node.classList.toggle('cur',st===nextIndex);});
+   const track=tr.querySelector('.tr-track');
+   if(track){
+     track.innerHTML=[-1,...RainLevels.map((_,idx)=>idx)].map(st=>{
+       const lbl=st<0?'00':'0'+(st+1);
+       const cls='tr-step'+(st<nextIndex?' done':st===nextIndex?' cur':'');
+       return '<span class="'+cls+'" data-st="'+st+'">'+lbl+'</span>';
+     }).join('');
+   }
    text('tr-kicker',nextIndex===0?'教学完成 · 即将进站 STATION 01':'下一站 · STATION 0'+(nextIndex+1));
    text('tr-title',roomTitle(target));text('tr-sub',target.objective);
    tr.hidden=false;
@@ -201,16 +221,16 @@
      mode='celebrate';celebrateTime=0;clearInput();if(stageBubble)stageBubble.hidden=true;
      return;
    }
-   const trainLeftVal=Number.isFinite(payload.trainLeft)?payload.trainLeft:(selectedRoom===2&&sim?sim.trainLeft:undefined);
+   const trainLeftVal=Number.isFinite(payload.trainLeft)?payload.trainLeft:(Boolean(RainLevels[selectedRoom]?.firstTrainSeconds)&&sim?sim.trainLeft:undefined);
    const statsVal=payload.stats||sim?.stats||undefined;
-   const r={time:Number(payload.time),damage:payload.damage|0,rescues:payload.rescues|0,firstTrain:selectedRoom===2&&!!payload.firstTrain,reservation:payload.reservation===true};
+   const r={time:Number(payload.time),damage:payload.damage|0,rescues:payload.rescues|0,firstTrain:Boolean(RainLevels[selectedRoom]?.firstTrainSeconds)&&!!payload.firstTrain,reservation:payload.reservation===true};
    const rSave={...r,...(trainLeftVal!==undefined?{trainLeft:trainLeftVal}:{}),...(statsVal?{stats:statsVal}:{})};
    summary=r;if(!practice)lastCampaign=[...save.data.run.results,r];
    if(!save.finish(selectedRoom,rSave,practice))notify(save.issue);
    mode='celebrate';celebrateTime=0;clearInput();if(stageBubble)stageBubble.hidden=true;
  }
  function result(){
-  const isEnd=selectedRoom===2&&!practice,rs=isEnd?lastCampaign:[summary];
+  const isEnd=selectedRoom===LAST_ROOM&&!practice,rs=isEnd?lastCampaign:[summary];
   const sum=(k)=>rs.reduce((a,r)=>a+r[k],0);
   const r=summary;
   let badgesHtml='';if(sum('damage')===0)badgesHtml+='<span class="medal">全员无伤</span>';if(r.firstTrain)badgesHtml+='<span class="medal">赶上首班</span>';if(sum('rescues')>0)badgesHtml+='<span class="medal">一个也没落下</span>';
@@ -226,8 +246,8 @@
    el.setAttribute('aria-label',names[i]+'，'+hp+'颗心，'+meta+'，切换角色');
   });
   text('context',sim.prompt||'');$('context').hidden=!sim.prompt;
-  $('trainbar').hidden=selectedRoom!==2;
-  if(selectedRoom===2)text('trainbar',sim.firstTrain?'首班发车　'+displayTime(Math.ceil(sim.trainLeft)):'下一班 · 等候登车');
+  $('trainbar').hidden=!RainLevels[selectedRoom]?.firstTrainSeconds;
+  if(RainLevels[selectedRoom]?.firstTrainSeconds)text('trainbar',sim.firstTrain?'首班发车　'+displayTime(Math.ceil(sim.trainLeft)):'下一班 · 等候登车');
   const touch=isTouch();
   const tutBar=$('tutorial-bar');
   $('stage').classList.toggle('has-tut',Boolean(sim.isTutorial));
@@ -260,7 +280,7 @@
   text('gt-combo','×'+(gtSim.combo??0));
   const calm=Number(gtSim.calmTimer||0);
   const w=Number(gtSim.effectiveWind??gtSim.wind??0);
-  text('gt-wind',calm>0?'静风 '+calm.toFixed(1)+'s':(Math.abs(w)<0.08?'静谧 0.0':(w>0?'顺风 +'+w.toFixed(1):'逆风 '+w.toFixed(1))));
+  text('gt-wind',calm>0?'静风 '+calm.toFixed(1)+'s':(Math.abs(w)<0.04?'静谧 0.00':(w>0?'→ 顺风 '+w.toFixed(2):'← 逆风 '+Math.abs(w).toFixed(2))));
   const left=Number.isFinite(gtSim.timeLeft)?gtSim.timeLeft:Math.max(0,60-(gtSim.time||0));
   text('gt-time',displayTime(Math.ceil(left)));
   [0,1,2].forEach(i=>{const b=$('gt-cat'+i);if(b)b.setAttribute('aria-pressed',String(i===curCat));});
@@ -344,7 +364,12 @@
  const roomTips=[
  ['第一棒：按 3 选起点右侧的 Boss，按 K 面对 Goldie 接招。按 1 切回 Goldie，再按 J 横扫。触屏可用头像以及「接」「击」键。','用 1/2/3 选接收者，移动调整朝向，K 压低身体。切换后接招仍保持。','等桥板固定，再把队友和芯片带到出口，按 E。'],
  ['检票通道有两条路线。Bailey 擅长贴地滑过低处，也能借同伴一击跃向高台。','先检查低槽的手闸和高处抓点，再决定走维修通道还是检修梯。','白漆檐口可以抓取，已开启的通路可供另外两只猫通过。'],
- ['月台要同时压住两块板。让 Boss 站中间，两侧同伴分别面向它接招。','按 Tab 暂停布置。Boss 的声浪会向两侧推动范围内目标。也可以用配重代替猫。','错过首班仍可过关。桥锁定后让三只猫和芯片一起登车。']
+ ['月台要同时压住两块板。让 Boss 站中间，两侧同伴分别面向它接招。','按 Tab 暂停布置。Boss 的声浪会向两侧推动范围内目标。也可以用配重代替猫。','错过首班仍可过关。桥锁定后让三只猫和芯片一起登车。'],
+ ['冰面摩擦力较低，注意刹车与起跳时机。先踩左台弹簧礼盒上高架冰檐拉闸。','过前桥踩亮调车中继桩，团灭时会从此处满血复活并保留前桥。','低槽铁栅仅 Bailey 滑铲可通过，拉动总闸后乘梯上桥并避开扫描闸。'],
+ ['机甲护盾开启时普通出招无效！跃上左右高台按 E 拉蒸汽泄压阀可破盾 6 秒。','进阶技巧：用接力飞猫（K+J）直接撞向机甲，无视护盾直扣一核！','低空光束可跳上高台或按 E 钻地下检修道躲避；地面震波及时按空格跳起。'],
+ ['先乘水平缆车进入中庭点亮检查桩，再搭垂直电梯登上阳台拉开钟摆锁扣。','冰晶回廊有双钟铃板：分别让两只猫借弹簧礼盒跃上左右高台同时踩住。','安全网下方两端均有梯子，意外掉下随时按 E 返回。'],
+ ['听到狂风预警立即按 K 接招稳姿，以免被吹下站台！','低槽铁栅由 Bailey 滑穿开启风挡信号闸；后段推冰箱压锁扣或上高檐拉直通闸。','出口前的检票线会让芯片触发 +9 秒终局末班车加时。'],
+ ['霜岚除雪巨兽共 4 核！冲锋撞边或拉左右紧急制动阀都会破盾暴露核心。','也可用接力飞猫直撞破核！第 3 阶段狂风来袭时记得按 K 稳住身位。','击破巨兽后终局桥放下，在末班车倒计时内携芯片全员登车。']
  ];
  function help(tab=manualTab||(isTouch()?'touch':'kb')){
   const wasHelp=dialogName==='help';
@@ -380,18 +405,21 @@
  function pause(){
   if(mode!=='play')return;
   const lvl=sim?.level||RainLevels[selectedRoom];
-  const stageBadge=(selectedRoom===-1?'启程教学':'第 '+(selectedRoom+1)+'/3 站')+' · 用时 '+displayTime(sim?.time||0);
+  const stageBadge=(selectedRoom===-1?'启程教学':'第 '+(selectedRoom+1)+'/'+TOTAL_ROOMS+' 站')+' · 用时 '+displayTime(sim?.time||0);
   open('pause','行动暂停',
    '<span class="pause-meta">'+stageBadge+'</span><p>'+esc(roomTitle(lvl))+(selectedRoom===-1?' · 热身教学关卡，可直接跳过进入第一站。':' · 检查点存于房间入口，随时可重开本房或回主菜单。')+'</p>'+
    '<div class="actions">'+button('go','继续行动','primary')+'</div>'+
-   '<div class="pause-tools">'+button('tips','通关提示')+button('help','操作手册')+button('prefs','设置与存档')+'</div>'+
-   '<hr class="pause-sep"><div class="actions">'+button('reset?','重试本房','secondary')+(selectedRoom===-1?button('skip-tutorial','跳过教学'):'')+button('home','返回主菜单','danger')+'</div>',
+   '<div class="pause-tools">'+button('tips','通关提示')+button('help','操作手册')+button('mute-toggle',save.data.prefs.mute?'恢复音效':'快速静音')+button('prefs','设置与存档')+'</div>'+
+   '<hr class="pause-sep"><div class="actions">'+button('reset?','重试本房','secondary')+(selectedRoom===-1?button('skip-tutorial','跳过教学'):button('tutorial','重玩教学'))+button('home','返回主菜单','danger')+'</div>',
    {kicker:selectedRoom===-1?'热身教学':'行动暂停'});
  }
  function stepDone(id){
   if(!sim)return false;
   if(sim.isTutorial)return ({move:sim.tutorialStep>=1,switch:sim.tutorialStep>=2,brace:sim.tutorialStep>=3,relay:sim.tutorialStep>=4,treat:sim.cleared})[id]||false;
-  if(['brace','launch','route','lever','duet','wave'].includes(id))return !!sim.gates.bridge;
+  if(id==='gate1')return !!sim.gates.gate1;
+  if(id==='checkpoint')return !!sim.checkpointId;
+  if(id==='boss')return !sim.boss||sim.boss.state==='defeated';
+  if(['brace','launch','route','lever','duet','wave','twin','bridge'].includes(id))return !!sim.gates.bridge;
   return id==='exit'?!!sim.cleared:false;
  }
  function hints(){
@@ -457,7 +485,7 @@
      '<div class="honor-kpi is-aqua"><small>零落水过站</small><strong>'+zf+' 次</strong></div>'+
      '<div class="honor-kpi"><small>Boss 第2拍神声浪</small><strong>'+pb+' 次'+(bestPb?'（单站 '+bestPb+'）':'')+'</strong></div>'+
     '</div>'+
-    (hasAny?(runs?'<div class="honor-list">'+runs+'</div>':'<div class="honor-list">'+RainLevels.map((l,i)=>'<div class="honor-row"><span>0'+(i+1)+' '+esc(roomTitle(l))+' 礼盒收集</span><strong>'+(lb.bestCollectibles?.[i]|0)+(lb.collectiblesTotal?.[i]?' / '+lb.collectiblesTotal[i]:'')+'</strong></div>').join('')+'</div>')
+    (hasAny?(runs?'<div class="honor-list">'+runs+'</div>':'<div class="honor-list is-grid">'+RainLevels.map((l,i)=>'<div class="honor-row"><span>0'+(i+1)+' '+esc(roomTitle(l))+'</span><strong>'+(lb.bestCollectibles?.[i]|0)+(lb.collectiblesTotal?.[i]?' / '+lb.collectiblesTotal[i]:'')+'</strong></div>').join('')+'</div>')
     :'<div class="honor-empty">尚未解锁丝滑操作纪录。<br>在任意雪夜站台保持零伤/零落水过关，或用 Boss 踩准第 2 拍声浪即可点亮。</div>');
   }else if(ticketTab==='coop'){
    const chain=lb.maxRelayChain|0,air=lb.totalAirRelays|0,rescues=lb.totalRescues|0,relays=lb.totalRelays|0,spd=Math.round(lb.maxLaunchSpeed||0);
@@ -507,14 +535,16 @@
     (byGameHtml?'<div class="honor-list">'+byGameHtml+'</div>':'')+awardsHtml+
     '<p class="honor-note">联机 PK 战绩写入独立本地存储槽位（'+save.ONLINE_STATS_KEY+'），绝不覆盖单人主档。</p>';
   }
-  const extraAct=ticketTab==='arcade'&&hasGiftToss()&&mode==='home'?button('play-gifttoss','开启投递屋','secondary'):'';
+  const extraAct=ticketTab==='arcade'&&hasGiftToss()&&mode==='home'
+   ?button('play-gifttoss','开启投递屋','secondary')
+   :(ticketTab==='speed'&&mode==='home'&&window.RainTutorial?button('tutorial','重玩教学站','secondary'):'');
   open('tickets','车票夹 · 车站荣誉墙',tabsHtml+'<div role="tabpanel">'+bodyHtml+'</div><div class="actions">'+extraAct+button(mode==='result'?'result':'close','返回','primary')+'</div>',{kicker:'雪夜乘车档案',focusSelector:wasTickets?'[data-act="tickets-'+ticketTab+'"]':''});
  }
  function prefs(){
   const d=save.data,p=d.prefs,vol=Math.round(p.volume*100);
   const slotName=save.inCopy?'联机副本':'单人原档';
   const progName=d.run?roomTitle(RainLevels[d.run.room]):(d.journeys?'全线已完成':'尚未出发');
-  const summaryHtml='<div class="save-summary"><div><small>当前档案槽</small><strong>'+slotName+'</strong></div><div><small>最近检查点</small><strong>'+esc(progName)+'</strong></div><div><small>已解锁站台</small><strong>'+(d.unlocked+1)+' / 3 站</strong></div><div><small>雪夜广播</small><strong>'+d.journeys+' 次</strong></div></div>';
+  const summaryHtml='<div class="save-summary"><div><small>当前档案槽</small><strong>'+slotName+'</strong></div><div><small>最近检查点</small><strong>'+esc(progName)+'</strong></div><div><small>已解锁站台</small><strong>'+(d.unlocked+1)+' / '+TOTAL_ROOMS+' 站</strong></div><div><small>雪夜广播</small><strong>'+d.journeys+' 次</strong></div></div>';
   open('prefs','设置与存档',
    summaryHtml+
    '<label class="setting">音量<span class="setting-ctrl"><span id="volume-val" class="setting-val">'+vol+'%</span><input type="range" id="volume" min="0" max="100" value="'+vol+'"></span></label>'+
@@ -536,6 +566,8 @@
   if(a==='play-gifttoss'||a==='gt-replay'){dismiss();startGiftToss();return;}
   if(a==='result'){result();return;}if(a==='tips'){hints();return;}
   if(a==='next'){if(save.data.run)transitionToRoom(save.data.run.room);else menu();return;}
+  if(a==='tutorial'){if(window.RainMobile)RainMobile.autoFullscreen();loadRoom(-1);return;}
+  if(a==='mute-toggle'){save.data.prefs.mute=!save.data.prefs.mute;applyPrefs();save.write();if(mode==='play'&&dialogName==='pause')pause();return;}
   if(a==='skip-tutorial'){if(window.RainMobile)RainMobile.autoFullscreen();markTutorialDone();if(!save.data.run&&!save.begin())notify(save.issue);transitionToRoom(0);return;}
   if(a==='new?'){open('new-confirm','从第一站重新出发？','<p>当前行程的入口检查点会被替换。已获得的车票、最快纪录和已解锁站台保留。</p><div class="actions">'+button('prefs','取消','primary')+button('new','重新出发','danger')+'</div>',{kicker:'重开行程'});return;}
   if(a==='new'){if(window.RainMobile)RainMobile.autoFullscreen();if(!save.begin())notify(save.issue);loadRoom(0);return;}
@@ -575,7 +607,7 @@
    pendingImport=await f.text();
    const parsed=JSON.parse(pendingImport);
    const sizeKb=(Math.max(1,Math.round(f.size/102.4))/10).toFixed(1)+' KB';
-   const validMeta=parsed&&parsed.version===1&&Number.isInteger(parsed.unlocked)&&parsed.unlocked>=0&&parsed.unlocked<=2;
+   const validMeta=parsed&&parsed.version===1&&Number.isInteger(parsed.unlocked)&&parsed.unlocked>=0&&parsed.unlocked<=LAST_ROOM;
    const roomLbl=validMeta?(parsed.run&&Number.isInteger(parsed.run.room)&&RainLevels[parsed.run.room]?roomTitle(RainLevels[parsed.run.room]):'无进行中检查点'):'格式待校验';
    const journeys=Number.isInteger(parsed?.journeys)&&parsed.journeys>=0?parsed.journeys:0;
    open('import-confirm','恢复这个存档？','<p>确认后将采用备份中的站台、纪录和设置，并返回主菜单。</p><div class="import-preview" id="import-preview"></div><div class="actions">'+button('prefs','取消','secondary')+button('accept-import','恢复备份','primary')+'</div>',{kicker:'导入确认'});
@@ -589,7 +621,7 @@
     };
     addRow('备份文件',`${f.name}（${sizeKb}）`);
     if(validMeta){
-     addRow('解锁进度',`已解锁 ${parsed.unlocked+1}/3 站 · 全线 ${journeys} 次`);
+     addRow('解锁进度',`已解锁 ${parsed.unlocked+1}/${TOTAL_ROOMS} 站 · 全线 ${journeys} 次`);
      addRow('检查点',roomLbl);
     }else{
      addRow('格式提示','版本或字段异常，点击确认将执行严格校验');
@@ -626,7 +658,11 @@
  $('prefs').onclick=prefs;
  $('pause').onclick=pause;
  $('plan').onclick=()=>tactical();
- $('hint').onclick=hints;
+ $('solo-mute')?.addEventListener('click',()=>{
+  save.data.prefs.mute=!save.data.prefs.mute;
+  applyPrefs();save.write();
+  if(mode==='play'&&!dlg.open)$('game').focus({preventScroll:true});
+ });
  $('hint-top').onclick=hints;
  $('skip-tutorial').onclick=()=>{if(window.RainMobile)RainMobile.autoFullscreen();markTutorialDone();if(!save.data.run&&!save.begin())notify(save.issue);transitionToRoom(0);};
  $('gift-toss-btn')?.addEventListener('click',startGiftToss);
@@ -753,5 +789,9 @@
  });
  window.addEventListener('error',e=>{console.error('Mee-Yao',e.error||e.message);});
  applyKeyScheme(getKeyScheme());applyPrefs();refreshHome();if(save.issue)notify(save.issue);requestAnimationFrame(renderFrame);
- if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+  const hadCtrl=Boolean(navigator.serviceWorker.controller);let swReloading=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtrl||swReloading||mode!=='home')return;swReloading=true;location.reload();});
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update().catch(()=>{})).catch(()=>{});
+ }
 })();

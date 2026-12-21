@@ -86,7 +86,7 @@ function createRoomServer(options = {}) {
     const filename = files.get(pathname);
     fs.readFile(path.join(root, filename), (err,data) => {
       if (err) { res.writeHead(503).end('Build the game first.'); return; }
-      res.writeHead(200, {'Content-Type':filename.endsWith('.js') ? 'application/javascript; charset=utf-8' : 'text/html; charset=utf-8', 'Cache-Control':'no-cache'});
+      res.writeHead(200, {'Content-Type':filename.endsWith('.js') ? 'application/javascript; charset=utf-8' : 'text/html; charset=utf-8', 'Cache-Control':filename === 'sw.js' ? 'no-cache, no-store, must-revalidate' : 'no-cache'});
       res.end(req.method === 'HEAD' ? undefined : data);
     });
   };

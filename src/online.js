@@ -45,7 +45,7 @@
   let roomCheckpoint = null, proposedCopy = null;
   let boardSelection = -1, pendingMove = false, pendingRevision = '';
   let lastDuelKey = '', lastBoardSnapshot = null, lastStoneCell = -1;
-  let recordedDuelId = '', recordedCoopClear = false, lastRecoilCounts = [0, 0, 0], lastBeatTapAt = 0, lastBeatTapSub = -1;
+  let recordedDuelId = '', recordedCoopClear = false, lastRecoilCounts = [0, 0, 0], lastBeatTapAt = 0, lastBeatTapSub = -1, lastMyCat = -1;
   const HOSHI = new Set([20, 24, 40, 56, 60]);
   const web = location.protocol === 'https:' || location.protocol === 'http:';
 
@@ -167,7 +167,7 @@
     el('net-import').hidden = !coop;
   }
   function copySummary(value) {
-    const title = value.finalTicket ? '三站通关车票' : roomTitle(RainLevels[value.entry.room]) + '入口及此前车票';
+    const title = value.finalTicket ? (RainLevels.length + ' 站通关车票') : roomTitle(RainLevels[value.entry.room]) + '入口及此前车票';
     return '复制' + title + '到独立单人副本，保留单人原档。' + (RainSave.hasCopy ? '已有联机副本会被替换。' : '');
   }
   function beginCopy(value) {
@@ -420,9 +420,37 @@
   function now() { return state ? state.now + Math.max(0, performance.now() - lastStateAt) : Date.now(); }
   function participants(d) { return d && d.players.includes(state.seat); }
   function activeDuel(d) { return d && (d.phase === 'choose' || d.phase === 'play'); }
+  function myControlCat() {
+    if (!state) return 0;
+    const ac = state.world?.activeControl?.[state.seat];
+    return Number.isInteger(ac) && ac >= 0 && ac < 3 ? ac : state.seat;
+  }
+  function canSwitchTo(target) {
+    if (!state || state.world.completed || !Number.isInteger(target) || target < 0 || target > 2) return false;
+    if (activeDuel(state.duel) && participants(state.duel)) return false;
+    if (target === state.seat) return true;
+    const seatInfo = state.seats[target];
+    if (!seatInfo || seatInfo.occupied) return false;
+    const pilot = state.world?.controlMap?.[target] ?? -1;
+    return pilot === -1 || pilot === state.seat || state.host === state.seat;
+  }
+  function requestSwitchCat(target) {
+    if (!state || target === myControlCat()) return;
+    if (!canSwitchTo(target)) {
+      const seatInfo = state.seats[target];
+      if (seatInfo?.occupied) showNetToast(names[target] + ' 正由好友认领，不可抢占。', 2000);
+      else showNetToast('当前无法切换到 ' + names[target] + '。', 2000);
+      return;
+    }
+    resetInput();
+    wakeAudio();
+    send('control', {target});
+  }
   function canMove() {
+    const myCat = myControlCat();
     return Boolean(handshake && state && !state.world.completed && !dialog.open &&
-      !state.world.pendingSeatIds?.includes(state.seat) && !state.world.frozenSeatIds?.includes(state.seat) &&
+      (myCat !== state.seat || !state.world.pendingSeatIds?.includes(state.seat)) &&
+      !state.world.frozenSeatIds?.includes(state.seat) &&
       !(activeDuel(state.duel) && participants(state.duel)));
   }
   function heldPacket(actions = []) {
@@ -454,6 +482,11 @@
     if (embedded && document.activeElement !== canvas) return;
     if (!embedded && /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(document.activeElement?.tagName || '')) return;
     if (event.key === 'Escape') { event.preventDefault(); showPanel('team'); return; }
+    if (/^(Digit|Numpad)[123]$/.test(event.code)) {
+      event.preventDefault();
+      if (!event.repeat) requestSwitchCat(Number(event.code.slice(-1)) - 1);
+      return;
+    }
     const action = keys[event.code];
     if (!action || !canMove()) return;
     event.preventDefault();
@@ -580,6 +613,12 @@
       showNetToast(data.world.notice, 2700);
     }
     trackIsolatedOnlineStats(data, oldState, changedStation);
+    const nowCat = myControlCat();
+    if (lastMyCat !== -1 && lastMyCat !== nowCat) {
+      resetInput();
+      sfx('switch');
+    }
+    lastMyCat = changedStation ? nowCat : nowCat;
     if (!canMove()) resetInput();
     const d = state.duel;
     // Track newest stone locally without modifying protocol
@@ -632,7 +671,7 @@
     window.RainSound?.tick?.(drawDt, audioActive);
     if (currentSim && state && !document.hidden) {
       const world = state.world;
-      const id = state.seat;
+      const id = myControlCat();
       if (!renderer) renderer = new RainRenderer(canvas);
       Object.assign(view, currentSim, currentSim.hints?.[id] || {}, {
         level:RainLevels[world.roomIndex], roomIndex:world.roomIndex, active:id
@@ -656,7 +695,7 @@
     }
     frameHandle = requestAnimationFrame(draw);
   }
-  const nums = ['一', '二', '三'];
+  const nums = ['一', '二', '三', '四', '五', '六', '七', '八'];
   const KEY_RE = /(\[[^\]]+\]|←\s*→|←\/→|A\s*D|A\/D|空格|Shift|Tab|「(?:[123]\s+(?:Goldie|Bailey|Boss)|[^」]{1,4})」|\b(?:Goldie|Bailey|Boss)\b|(?<!\d)(?:[123](?=\s*(?:选|切|→)|、(?=[23])|\/(?=[23]))|(?<=1\/2\/)3|(?<=1\/)2(?=\/3)|(?<=1、2、)3)|(?<=[\s，。、：；/（(]|^)(?:J|K|E)(?=[\s，。！：；/）)]|$))/g;
   function renderNetObjective(objEl, mission) {
     const adapted = adaptKeys(mission);
@@ -692,45 +731,72 @@
     label('net-station', '雪夜私房 ' + code);
     syncCopyHeader(headerCopied);
     label('net-title', '第' + nums[world.roomIndex] + '站 · ' + roomTitle(RainLevels[world.roomIndex]));
-    const waiting = world.pendingSeatIds?.includes(seat);
-    const hint = currentSim.hints?.[seat];
+    const myCat = myControlCat();
+    const waiting = myCat === seat && world.pendingSeatIds?.includes(seat);
+    const hint = currentSim.hints?.[myCat];
     const mission = world.completed ? '三猫与芯片已登雪夜末班车' : (waiting ? '等待猫咪到达安全点接管' : hint?.prompt || hint?.goalText || currentSim.goalText || RainLevels[world.roomIndex].objective);
     const objEl = el('net-objective');
     renderNetObjective(objEl, mission);
     objEl.classList.toggle('is-ready', Boolean(currentSim?.gates?.bridge) && !world.completed);
 
     const crewEl = el('net-crew');
+    const cMap = world.controlMap || [0, 1, 2].map(i => state.seats[i]?.occupied ? i : -1);
     const crewSig = JSON.stringify(state.seats.map(s => [
-      s.id, s.connected, currentSim.cats[s.id]?.hp ?? 0, currentSim.cats[s.id]?.parked,
+      s.id, s.occupied, s.connected, cMap[s.id] ?? -1, currentSim.cats[s.id]?.hp ?? 0, currentSim.cats[s.id]?.parked,
       currentSim.cats[s.id]?.mode, currentSim.chip?.carrier === s.id
-    ])) + ':' + seat;
+    ])) + ':' + seat + ':' + myCat + ':' + (state.host === seat ? 1 : 0) + ':' + (world.completed ? 1 : 0);
     if (crewEl.dataset.sig !== crewSig) {
       crewEl.dataset.sig = crewSig;
       crewEl.replaceChildren();
       state.seats.forEach(s => {
         const cat = currentSim.cats[s.id];
-        const pill = node('span', undefined, 'net-seat-pill' + (s.id === seat ? ' is-me' : '') + (!s.connected ? ' is-ai' : ''));
-        pill.append(document.createTextNode((s.id === seat ? '你 · ' : '') + names[s.id] + ' '));
-        const hpNode = node('span', (cat?.hp ?? 0) + '♥', 'hearts');
-        pill.append(hpNode);
+        const isCurrent = s.id === myCat;
+        const isOwn = s.id === seat;
+        const pilot = cMap[s.id] ?? -1;
+        const switchable = !isCurrent && canSwitchTo(s.id);
+        const cls = 'net-seat-pill' +
+          (isCurrent ? ' is-me' : '') +
+          (isCurrent && !isOwn ? ' is-pilot' : '') +
+          (isOwn && !isCurrent ? ' is-home' : '') +
+          (!s.occupied && pilot === -1 ? ' is-ai' : '') +
+          (switchable ? ' is-switchable' : '');
+        const pill = node('button', undefined, cls);
+        pill.type = 'button';
+        pill.setAttribute('aria-pressed', String(isCurrent));
+        pill.disabled = !isCurrent && !switchable;
+        const prefix = isCurrent ? (isOwn ? '你 · ' : '代控 · ') : (isOwn ? '本猫 · ' : '');
+        pill.append(document.createTextNode(prefix + names[s.id] + ' '));
+        pill.append(node('span', (cat?.hp ?? 0) + '♥', 'hearts'));
         if (cat?.parked) pill.append(document.createTextNode(' · 对决'));
         else if (cat?.mode === 'brace') pill.append(document.createTextNode(' · 接招'));
         if (currentSim.chip?.carrier === s.id) {
           pill.append(document.createTextNode(' '));
           pill.append(node('span', '◆', 'chip-dot'));
         }
-        if (!s.connected) pill.append(document.createTextNode(' · AI'));
+        if (isOwn && !isCurrent) pill.append(document.createTextNode(' · 切回'));
+        else if (!s.occupied && pilot === -1) pill.append(document.createTextNode(switchable ? ' · AI可切' : ' · AI'));
+        else if (!s.occupied && pilot >= 0 && pilot !== seat) pill.append(document.createTextNode(' · P' + (pilot + 1) + '控'));
+        else if (s.occupied && !s.connected) pill.append(document.createTextNode(' · 断线AI'));
+        if (switchable) {
+          pill.title = '按 ' + (s.id + 1) + ' 或点击切换到 ' + names[s.id];
+          pill.addEventListener('click', () => {
+            requestSwitchCat(s.id);
+            if (!el('net-room').hidden && !dialog.open) canvas.focus({preventScroll:true});
+          });
+        } else if (isCurrent) {
+          pill.title = isOwn ? '当前操控的猫咪' : '当前接管的 AI 猫咪（按 ' + (seat + 1) + ' 切回自己）';
+        }
         crewEl.append(pill);
       });
     }
 
-    el('net-trainbar').hidden = world.roomIndex !== 2 || world.completed;
+    el('net-trainbar').hidden = !RainLevels[world.roomIndex]?.firstTrainSeconds || world.completed;
     if (!el('net-trainbar').hidden) {
       label('net-trainbar', currentSim.firstTrain ? '首班发车 ' + displayTime(Math.ceil(currentSim.trainLeft)) : '下一班 · 等候登车');
     }
     label('net-clock', displayTime(currentSim.time));
     const rEl = el('net-rhythm');
-    rEl.hidden = seat !== 2 || world.completed;
+    rEl.hidden = myCat !== 2 || world.completed;
     if (!rEl.hidden) rEl.dataset.beat = String(Math.floor((currentSim.time || 0) / 0.56) % 3);
     const d = state.duel;
     label('net-tools-btn', d ? (participants(d) ? '我的对决' : '旁观对决') + ' / 队伍' : '队伍 / 挑战');
@@ -833,33 +899,42 @@
     panel.append(inviteCard);
 
     const list = node('ul', undefined, 'net-seats');
+    const cMap = state.world.controlMap || [0, 1, 2].map(i => state.seats[i]?.occupied ? i : -1);
+    const myCat = myControlCat();
     for (const s of state.seats) {
       const line = node('li'), info = node('div');
+      const pilot = cMap[s.id] ?? -1;
       const tags = [
-        s.id === state.seat ? '你' : '',
+        s.id === state.seat ? '你的主位' : '',
+        s.id === myCat ? '当前操控' : '',
         s.id === state.host ? '房主' : '',
-        s.connected ? (s.ready === false ? '等待安全点' : '已连接') : (s.occupied ? '断线 · AI 接管' : 'AI 同伴')
+        s.connected ? (s.ready === false ? '等待安全点' : '已连接') : (s.occupied ? '断线 · AI 接管' : (pilot >= 0 && pilot !== s.id ? 'AI 空位 · P' + (pilot + 1) + ' 操控中' : 'AI 同伴'))
       ].filter(Boolean).join(' · ');
       info.append(node('b', names[s.id] + '　'), node('small', tags));
       line.append(info);
+      const seatBtns = node('div', undefined, 'net-seat-actions');
+      if (s.id !== myCat && canSwitchTo(s.id)) {
+        seatBtns.append(btn(s.id === state.seat ? '切回本猫' : '接管操控', () => { requestSwitchCat(s.id); closePanel(); }));
+      }
       if (s.connected && s.id !== state.seat && !state.duel && !state.world.completed && s.ready !== false
           && (currentSim.cats[s.id]?.hp ?? 0) > 0 && (currentSim.cats[state.seat]?.hp ?? 0) > 0) {
-        line.append(btn('挑战 ' + names[s.id], () => send('challenge', {target:s.id})));
+        seatBtns.append(btn('挑战 ' + names[s.id], () => send('challenge', {target:s.id})));
       }
       if (state.host === state.seat && !s.occupied && !state.world.completed && !activeDuel(state.duel)) {
         const orders = node('div', undefined, 'net-orders');
         for (const [order, action] of [['跟随', 'follow'], ['留守', 'wait'], ['向左接', 'braceLeft'], ['向右接', 'braceRight'], ['出招', 'attack'], ['互动', 'interact']]) {
           orders.append(btn(order, () => { heldPacket(['ai:' + s.id + ':' + action]); closePanel(); }));
         }
-        line.append(orders);
+        seatBtns.append(orders);
       }
+      if (seatBtns.children.length) line.append(seatBtns);
       list.append(line);
     }
     panel.append(list);
     if (state.duel && (state.duel.phase === 'finished' || state.duel.phase === 'cancelled')) {
       panel.append(node('p', '上场对决已结束，数秒后可发起新挑战。'));
     }
-    panel.append(node('p', '◆ 表示芯片。压板或出招之前先确认同伴朝向。'));
+    panel.append(node('p', '◆ 表示芯片。空位 AI 可按 1–3 或点下方猫卡直接切换接管；好友加入将自动切回本猫。'));
     const rightBtns = [];
     if (state.duel) rightBtns.push(btn('查看对决', () => showPanel('duel')));
     rightBtns.push(btn('继续协作', () => closePanel(), true));
@@ -885,9 +960,9 @@
   }
   function finishPanel() {
     label('net-dlg-title', '雪夜全线广播已送达');
-    panel.append(node('p', '三只猫和电台录音芯片搭上了雪夜末班车，全部三站协作通关。'));
+    panel.append(node('p', '三只猫和电台录音芯片搭上了雪夜末班车，全部 ' + RainLevels.length + ' 站（含双 Boss 战）协作通关。'));
     if (state.world.results?.length) {
-      const list = node('ol', undefined, 'net-finish-list');
+      const list = node('ol', undefined, 'net-finish-list' + (state.world.results.length > 4 ? ' is-grid' : ''));
       state.world.results.forEach((r, i) => list.append(node('li', roomTitle(RainLevels[i]) + ' · ' + displayTime(r.time || 0) + '（受伤 ' + (r.damage | 0) + '）')));
       panel.append(list);
     }

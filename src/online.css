@@ -321,12 +321,23 @@ body.in-live-room #online { max-width: none; padding: 0; }
   background: #132533;
   border: 1px solid var(--line);
   color: var(--text-soft);
+  font: inherit;
   font-size: 12.5px;
+  line-height: 1.3;
+  transition: border-color 140ms var(--ease), background-color 140ms var(--ease), transform 110ms var(--ease);
 }
+.net-seat-pill:disabled { opacity: 1; cursor: default; }
 .net-seat-pill.is-me { border-color: var(--gold); background: #2c281f; color: #fff4dd; font-weight: 650; }
-.net-seat-pill.is-ai { opacity: .88; }
+.net-seat-pill.is-pilot { border-color: var(--aqua); background: rgba(20, 48, 56, .92); color: #e8fffb; }
+.net-seat-pill.is-home { border-style: dashed; border-color: rgba(246, 196, 109, .62); }
+.net-seat-pill.is-ai { opacity: .92; }
+.net-seat-pill.is-switchable { cursor: pointer; border-color: rgba(142, 219, 210, .42); }
+.net-seat-pill.is-switchable:hover { background: #1d3647; border-color: var(--aqua); transform: translateY(-1px); }
+.net-seat-pill.is-switchable:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .net-seat-pill .hearts { color: #ffba82; }
 .net-seat-pill .chip-dot { color: var(--gold); font-weight: 800; }
+.net-seat-actions { display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end; align-items: center; }
+#net-panel .net-seat-actions > .online-btn { font-size: 12px; min-height: 32px; padding: .28em .72em; }
 .net-bottom-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .net-keys {
   display: flex;
@@ -544,6 +555,10 @@ body.touch-on .net-keys { display: none; }
 #net-panel [data-clock] { font-variant-numeric: tabular-nums; }
 .net-finish-list { margin: 8px 0 12px; padding-left: 20px; color: var(--text-soft); font-size: 13.5px; }
 .net-finish-list li { margin: 4px 0; }
+@media(min-width:621px) {
+  .net-finish-list.is-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 24px; font-size: 12px; }
+  .net-finish-list.is-grid li { margin: 2px 0; }
+}
 
 /* PK Arcade Game Selector, BeatRush & Connect-4 */
 .net-game-grid {

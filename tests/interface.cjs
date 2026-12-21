@@ -67,7 +67,7 @@ async function run() {
    await p.waitForFunction(()=>!document.querySelector("#modal").open);
    await p.setViewportSize({width:1280,height:720});
    await p.locator("#tickets").click();assert(await p.locator("#modal").isVisible());
-   assert.equal(await p.locator(".record").count(),3);
+   assert.equal(await p.locator(".record").count(),8);
    for (const tAct of ["tickets-speed","tickets-skill","tickets-coop","tickets-bloopers","tickets-arcade"]) {
     await p.locator(`[data-act="${tAct}"]`).click();
     assert.equal(await p.locator(`[data-act="${tAct}"]`).getAttribute("aria-selected"),"true");
@@ -443,6 +443,7 @@ async function run() {
      for(let c=0;c<4;c++)cells[5*7+c]=0;
      s.duel.gameState={cells,lastCol:3,lastRow:5,winCells:[35,36,37,38]};
     });
+    await pkp.waitForFunction(()=>document.querySelectorAll(".net-c4-cell.is-win").length===4&&document.querySelectorAll(".net-c4-cell.is-last").length===1);
     assert.equal(await pkp.locator(".net-c4-cell.is-win").count(),4);
     assert.equal(await pkp.locator(".net-c4-cell.is-last").count(),1);
     for(const vp of [{width:1280,height:720},{width:844,height:390},{width:844,height:320},{width:390,height:844}]){
@@ -458,9 +459,9 @@ async function run() {
     await pkp.setViewportSize({width:1280,height:720});
     pushState(s=>{s.duel.phase="finished";s.duel.winner=0;s.duel.score=[2,0];s.duel.last={round:2,game:"connect4",winner:0};});
     pushState(s=>{
-     s.world.roomIndex=2;
+     s.world.roomIndex=7;
      s.world.completed=true;
-     s.world.results=[{time:22,damage:0,rescues:1,firstTrain:false},{time:28,damage:1,rescues:0,firstTrain:false},{time:35,damage:0,rescues:2,firstTrain:true}];
+     s.world.results=Array.from({length:8},(_,i)=>({time:20+i*2,damage:i%2,rescues:i===0?1:0,firstTrain:i===2||i===7}));
      s.world.awards=[
       {catId:0,badge:"shield",title:"赶车闪电爪",detail:"全队最快冲刺"},
       {catId:1,badge:"relay",title:"黄金接力搭档",detail:"三次空中接力"},

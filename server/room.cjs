@@ -132,6 +132,16 @@ class Room {
       peer.send({type:'left'});
       return;
     }
+    if (m.type === 'control') {
+      requirePlay(Number.isInteger(m.target) && m.target >= 0 && m.target < 3, 'bad-control', '无效的角色编号。');
+      requirePlay(!(this.duel?.active && this.duel.players.includes(seat)), 'control-unavailable', '对决进行中暂时不能切换角色。');
+      requirePlay(this.world.switchControl(seat, m.target), 'control-unavailable',
+        m.target !== seat && this.world.occupied.has(m.target) ? '该角色已由好友认领，不能抢占。' : '当前无法接管该角色（可能正由房主操控或正在对决）。');
+      this.seats[seat].inputUntil = 0;
+      this.dirty = true;
+      this.broadcast(now);
+      return;
+    }
     if (m.type === 'input') {
       if (!(this.duel?.active && this.duel.players.includes(seat))) {
         const input = playerInput(m);
