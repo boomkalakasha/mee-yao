@@ -167,7 +167,7 @@
     el('net-import').hidden = !coop;
   }
   function copySummary(value) {
-    const title = value.finalTicket ? '三站通关车票' : roomTitle(RainLevels[value.entry.room]) + '入口及此前车票';
+    const title = value.finalTicket ? (RainLevels.length + ' 站通关车票') : roomTitle(RainLevels[value.entry.room]) + '入口及此前车票';
     return '复制' + title + '到独立单人副本，保留单人原档。' + (RainSave.hasCopy ? '已有联机副本会被替换。' : '');
   }
   function beginCopy(value) {
@@ -695,7 +695,7 @@
     }
     frameHandle = requestAnimationFrame(draw);
   }
-  const nums = ['一', '二', '三'];
+  const nums = ['一', '二', '三', '四', '五', '六', '七', '八'];
   const KEY_RE = /(\[[^\]]+\]|←\s*→|←\/→|A\s*D|A\/D|空格|Shift|Tab|「(?:[123]\s+(?:Goldie|Bailey|Boss)|[^」]{1,4})」|\b(?:Goldie|Bailey|Boss)\b|(?<!\d)(?:[123](?=\s*(?:选|切|→)|、(?=[23])|\/(?=[23]))|(?<=1\/2\/)3|(?<=1\/)2(?=\/3)|(?<=1、2、)3)|(?<=[\s，。、：；/（(]|^)(?:J|K|E)(?=[\s，。！：；/）)]|$))/g;
   function renderNetObjective(objEl, mission) {
     const adapted = adaptKeys(mission);
@@ -790,7 +790,7 @@
       });
     }
 
-    el('net-trainbar').hidden = world.roomIndex !== 2 || world.completed;
+    el('net-trainbar').hidden = !RainLevels[world.roomIndex]?.firstTrainSeconds || world.completed;
     if (!el('net-trainbar').hidden) {
       label('net-trainbar', currentSim.firstTrain ? '首班发车 ' + displayTime(Math.ceil(currentSim.trainLeft)) : '下一班 · 等候登车');
     }
@@ -960,9 +960,9 @@
   }
   function finishPanel() {
     label('net-dlg-title', '雪夜全线广播已送达');
-    panel.append(node('p', '三只猫和电台录音芯片搭上了雪夜末班车，全部三站协作通关。'));
+    panel.append(node('p', '三只猫和电台录音芯片搭上了雪夜末班车，全部 ' + RainLevels.length + ' 站（含双 Boss 战）协作通关。'));
     if (state.world.results?.length) {
-      const list = node('ol', undefined, 'net-finish-list');
+      const list = node('ol', undefined, 'net-finish-list' + (state.world.results.length > 4 ? ' is-grid' : ''));
       state.world.results.forEach((r, i) => list.append(node('li', roomTitle(RainLevels[i]) + ' · ' + displayTime(r.time || 0) + '（受伤 ' + (r.damage | 0) + '）')));
       panel.append(list);
     }

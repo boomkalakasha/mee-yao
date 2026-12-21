@@ -56,6 +56,11 @@
     case 'slide':noiseBurst(.14,2400,1.1,.075,'highpass');tone(560,.13,'sine',.09,0,220);break;
     case 'pulse':case 'wave':tone(160,.20,'sine',.24,0,52);tone(320,.24,'triangle',.11,.015,640);break;
     case 'hit':noiseBurst(.065,1900,1.8,.12,'bandpass');tone(220,.11,'triangle',.22,0,58);break;
+    case 'bossWarn':tone(145,.24,'sawtooth',.16,0,115);tone(220,.26,'triangle',.12,.14,165);break;
+    case 'bossHit':noiseBurst(.12,920,1.1,.18,'lowpass');tone(190,.18,'square',.13,0,72);tone(520,.16,'triangle',.14,.04,780);break;
+    case 'bossBreak':noiseBurst(.16,2200,1.6,.15,'bandpass');[392,523.25,659.25,987.77].forEach((f,i)=>tone(f,.18,'triangle',.16,i*.04));break;
+    case 'bossDefeat':[261.63,329.63,392,523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,.34,'triangle',.2,i*.07));break;
+    case 'checkpoint':tone(523.25,.14,'sine',.17,0,659.25);tone(783.99,.24,'triangle',.18,.08,1046.5);break;
     default:tone(370,.09,'sine',.10);
    }
  }

@@ -385,3 +385,125 @@ test("P1-1 & P1-2: direct Node require('./src/engine.js') succeeds without windo
  gt.step(1/60,null);
  assert(gt.timeLeft<60&&gt.timeLeft>59.9);
 });
+
+test("Station 3 (viaduct): multi-gate switch opens gate1, checkpoint lights up, Bailey slides low grille to open bridge",()=>{
+ const r=simulation(3);
+ assert.equal(r.game.gates.gate1,false);
+ assert.equal(r.game.gates.bridge,false);
+ Object.assign(r.game.cats[0],{x:645,y:305,grounded:true,safe:{x:645,y:305}});
+ r.action("interact");
+ assert.equal(r.game.gates.gate1,true);
+ assert.equal(r.game.gates.bridge,false);
+ Object.assign(r.game.cats[0],{x:930,y:412,grounded:true});
+ r.advance(2);
+ assert.equal(r.game.checkpointId,"v-cp1");
+ select(r,1);
+ Object.assign(r.game.cats[1],{x:1195,y:468,grounded:true,face:1});
+ r.action("attack");
+ r.until(g=>g.current.x>1338,140,{right:true});
+ r.walk(1468);
+ r.action("interact");
+ assert.equal(r.game.gates.bridge,true);
+});
+
+test("Station 4 (depotboss): steam-mech boss shield breaks via valve and relay body-check, opens exit bridge on 3 hits",()=>{
+ const r=simulation(4);
+ const b=r.game.boss;
+ assert.equal(b.kind,"mech");
+ assert.equal(b.hp,3);
+ assert.equal(b.shield,true);
+ // Normal J attack against shielded Boss does NOT deal damage.
+ Object.assign(r.game.cats[0],{x:b.x-70,y:412,grounded:true,face:1});
+ r.action("attack");
+ assert.equal(b.hp,3);
+ // Pulling ventL valve breaks shield so J attack deals 1 HP.
+ Object.assign(r.game.cats[0],{x:470,y:305,grounded:true});
+ r.action("interact");
+ assert.equal(b.shield,false);
+ assert.equal(b.state,"vulnerable");
+ Object.assign(r.game.cats[0],{x:b.x-70,y:412,grounded:true,face:1,cooldown:0});
+ r.action("attack");
+ r.advance(2);
+ assert.equal(b.hp,2);
+ // Advance past invuln/hurt so shield re-engages, then relay-flight body-check ignores shield!
+ r.advance(80);
+ assert.equal(b.shield,true);
+ Object.assign(r.game.cats[0],{x:b.x-30,y:b.y-40,grounded:false,flight:0.8,vx:200,vy:-100,invuln:0});
+ r.advance(2);
+ assert.equal(b.hp,1);
+ // Final blow after invuln expires defeats boss and opens victory bridge.
+ r.advance(80);
+ Object.assign(r.game.cats[0],{x:b.x-30,y:b.y-40,grounded:false,flight:0.8,vx:200,vy:-100,invuln:0});
+ r.advance(2);
+ assert.equal(b.hp,0);
+ assert.equal(b.state,"defeated");
+ assert.equal(r.game.gates.bridge,true);
+});
+
+test("Station 5 (clocktower): moving lifts carry cats, balcony switch opens gateWall, twin bell plates unlock bridge",()=>{
+ const r=simulation(5);
+ assert.equal(r.game.movers.length,2);
+ const m0=r.game.movers[0];
+ const startX=m0.x;
+ Object.assign(r.game.cats[0],{x:m0.x+40,y:m0.y,grounded:true});
+ r.advance(90);
+ assert(m0.x>startX+40);
+ assert(r.game.cats[0].x>startX+80);
+ // Gatewall switch
+ Object.assign(r.game.cats[0],{x:785,y:265,grounded:true});
+ r.action("interact");
+ assert.equal(r.game.gates.gate1,true);
+ // Twin bell plates require BOTH pressed simultaneously
+ Object.assign(r.game.cats[0],{x:1410,y:315,grounded:true});
+ r.advance(2);
+ assert.equal(r.game.gates.bridge,false);
+ Object.assign(r.game.cats[1],{x:1750,y:315,grounded:true});
+ r.advance(2);
+ assert.equal(r.game.gates.bridge,true);
+});
+
+test("Station 6 (signalridge): gusts push unbraced cats while brace resists, checkpoint preserves gate1 on wipe",()=>{
+ const r=simulation(6);
+ // Force time into blow phase (period 7.5, blow starts 0.68 -> 5.1s).
+ r.game.time=5.4;
+ Object.assign(r.game.cats[0],{x:320,y:404,grounded:true,mode:"wait",vx:0});
+ r.advance(10);
+ assert(r.game.cats[0].x<315,"gust should push unbraced cat left");
+ const bracedX=320;
+ Object.assign(r.game.cats[0],{x:bracedX,y:404,grounded:true,mode:"brace",vx:0});
+ r.advance(10);
+ assert.equal(r.game.cats[0].x,bracedX);
+ // Light checkpoint, open gate1, wipe team -> revive at checkpoint keeping gate1 open!
+ Object.assign(r.game.cats[0],{x:960,y:404,grounded:true});
+ r.advance(2);
+ assert.equal(r.game.checkpointId,"s-cp1");
+ r.game.gates.gate1=true;
+ r.game.cats.forEach(c=>{c.hp=0;});
+ r.advance(60);
+ assert.equal(r.game.gates.gate1,true);
+ assert(r.game.cats.every(c=>c.hp===3&&Math.abs(c.x-960)<=45));
+});
+
+test("Station 7 (finalboss): 4-HP plow boss charge wall-overheat opens shield, defeating unlocks last car exit",()=>{
+ const r=simulation(7);
+ const b=r.game.boss;
+ assert.equal(b.kind,"plow");
+ assert.equal(b.hp,4);
+ assert.equal(r.game.firstTrain,true);
+ assert.equal(r.game.trainLeft,150);
+ // Wall crash overheat test during charge attack
+ Object.assign(b,{state:"attack",attackKind:"charge",vx:-450,x:b.minX+5,shield:true,stateTime:0});
+ r.advance(3);
+ assert.equal(b.state,"vulnerable");
+ assert.equal(b.shield,false);
+ // Defeat remaining 4 HP via relay strikes
+ for(let step=0;step<4;step++){
+  Object.assign(r.game.cats[0],{x:b.x-30,y:b.y-40,grounded:false,flight:0.8,vx:200,vy:-100,invuln:0});
+  r.advance(2);
+  if(step<3)r.advance(80);
+ }
+ assert.equal(b.state,"defeated");
+ assert.equal(r.game.gates.bridge,true);
+ finishAtExit(r);
+ assert.equal(r.events.find(e=>e.type==="clear").payload.firstTrain,true);
+});

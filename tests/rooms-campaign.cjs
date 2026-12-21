@@ -121,7 +121,19 @@ async function run(){
     await crew[2].input({actions:['attack']});
     await parity('two plates open final bridge',s=>s.world.roomIndex===2&&s.world.sim.gates.bridge);
     await exitStation(2,1360);
-    await parity('all three clients see final results',s=>s.world.completed&&s.world.results.length===3);
+    await parity('all three clients transition to station 4 (viaduct)',s=>s.world.roomIndex===3&&s.world.results.length===3);
+    // Also verify a fresh 3-client room entering the final boss station (room 7) stays synchronized.
+    const prior7=Array.from({length:7},(_,i)=>({time:15+i,damage:0,rescues:0,firstTrain:i===2,reservation:i===1||i===6}));
+    const bossCrew=[];
+    for(let i=0;i<3;i++){const c=await connect(origin);bossCrew.push(c);}
+    await bossCrew[0].send({type:'create',checkpoint:{version:1,room:7,results:prior7}});
+    await until(()=>bossCrew[0].welcome,'create finalboss room');
+    const bCode=bossCrew[0].welcome.code;
+    for(const c of bossCrew.slice(1)){await c.send({type:'join',code:bCode});await until(()=>c.welcome,'join finalboss room');}
+    await until(()=>bossCrew.every(c=>c.state&&c.state.world.roomIndex===7&&c.state.world.sim.boss?.hp===4&&c.state.world.sim.boss?.kind==='plow'),'finalboss synced across 3 clients');
+    assert.deepEqual(bossCrew[0].state.world.sim.boss.hp,bossCrew[2].state.world.sim.boss.hp);
+    assert.equal(bossCrew[0].state.world.sim.trainBonus,9);
+    evidence.push({label:'finalboss room synced with 9s reservation bonus',station:7,bossHp:4,trainBonus:9});
     if(process.env.MEE_YAO_QA_DIR){fs.mkdirSync(process.env.MEE_YAO_QA_DIR,{recursive:true});
       fs.writeFileSync(path.join(process.env.MEE_YAO_QA_DIR,'rooms-campaign.json'),JSON.stringify({oneWayDelayMs:50,clients:3,events:evidence},null,2));}
   }catch(e){

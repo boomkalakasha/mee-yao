@@ -555,6 +555,10 @@ body.touch-on .net-keys { display: none; }
 #net-panel [data-clock] { font-variant-numeric: tabular-nums; }
 .net-finish-list { margin: 8px 0 12px; padding-left: 20px; color: var(--text-soft); font-size: 13.5px; }
 .net-finish-list li { margin: 4px 0; }
+@media(min-width:621px) {
+  .net-finish-list.is-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 24px; font-size: 12px; }
+  .net-finish-list.is-grid li { margin: 2px 0; }
+}
 
 /* PK Arcade Game Selector, BeatRush & Connect-4 */
 .net-game-grid {

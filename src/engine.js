@@ -33,14 +33,51 @@
     }
     setTrainBonus(seconds) {
       this.trainBonus=clamp(Number(seconds)||0,0,12);
-      if(this.roomIndex===2) this.trainLeft=Math.max(0,this.level.firstTrainSeconds+this.trainBonus-this.time);
+      if(this.level.firstTrainSeconds) this.trainLeft=Math.max(0,this.level.firstTrainSeconds+this.trainBonus-this.time);
+    }
+    _rebuildPlatforms() {
+      const base=this.level.platforms.filter(p=>!p.gate||this.gates[p.gate]);
+      this.platforms=this.movers&&this.movers.length?base.concat(this.movers):base;
+    }
+    _walls() {
+      if(Array.isArray(this.level.walls))return this.level.walls;
+      return this.level.wall?[this.level.wall]:[];
+    }
+    _makeBoss(spec) {
+      if(!spec)return null;
+      return {
+        kind:spec.kind,name:spec.name,x:spec.x,y:spec.y,w:spec.w||110,h:spec.h||110,
+        face:-1,vx:0,hp:spec.maxHp||3,maxHp:spec.maxHp||3,phase:1,
+        state:'patrol',stateTime:0,attackKind:'',attackCount:0,
+        shield:true,invuln:0,ventSide:'left',minX:spec.minX||520,maxX:spec.maxX||1320,
+        hazards:[]
+      };
+    }
+    _restoreAtCheckpoint(lost) {
+      const cp=this.checkpoints.find(c=>c.id===this.checkpointId);
+      const keepGates={...this.gates};
+      this.reset(false);
+      if(cp){
+        this.checkpointId=cp.id;
+        for(const k of Object.keys(keepGates))if(keepGates[k]&&k!=='bridge')this.gates[k]=true;
+        this._rebuildPlatforms();
+        this.checkpoints.forEach(item=>{item.active=item.id===cp.id;});
+        this.cats.forEach((cat,id)=>{
+          const ox=clamp(cp.x+(id-1)*38,24,this.level.width-24);
+          Object.assign(cat,{x:ox,y:cp.y,safe:{x:cp.x,y:cp.y},vx:0,vy:0,grounded:true,hp:3,mode:id===this.active?'wait':'follow'});
+        });
+        this.chip={carrier:0,x:this.cats[0].x,y:this.cats[0].y-26,vx:0,vy:0,tossed:false,thrower:-1,throwLock:0,ownerSafe:{x:cp.x,y:cp.y}};
+      }
+      this.onEvent('wipe',{damage:lost,checkpoint:this.checkpointId||''});
+      this._note(cp?'全队休整，已回到「'+cp.label+'」。':'全队休整，已返回入房检查点。');
     }
     reset(announce=true) {
       const l=this.level;
       this.active=this.roomIndex===2?2:0;
       this.time=0;this.damage=0;this.rescues=0;this.cleared=false;
-      this.effects=[];this.gates={bridge:false};
-      this.platforms=l.platforms.filter(p=>!p.gate);
+      this.effects=[];this.gates={bridge:false,...(l.initialGates||{})};
+      this.movers=copyList(l.movers).map(m=>({...m,originX:m.x,originY:m.y,h:m.h||18,vx:0,vy:0,kind:'mover'}));
+      this._rebuildPlatforms();
       this.cats=l.spawns.map(([x,y,face],id)=>({
         id,name:TITLES[id],x,y,face,vx:0,vy:0,hp:3,mode:(this.roomIndex<=0&&id===2)||this.roomIndex===2?'wait':'follow',
         grounded:true,state:'idle',invuln:0,attackTime:0,charge:0,charging:false,cooldown:0,
@@ -50,13 +87,19 @@
       this.chip={carrier:0,x:this.cats[0].x,y:this.cats[0].y,vx:0,vy:0,tossed:false,thrower:-1,throwLock:0,ownerSafe:{...this.cats[0].safe}};
       this.crates=copyList(l.crates).map(v=>({...v,vx:0,home:v.x}));
       this.plates=copyList(l.plates).map(v=>({...v,pressed:false}));
-      this.switches=copyList(l.switches).map(v=>({...v,on:false}));
+      this.switches=copyList(l.switches).map(v=>({...v,on:false,cooldown:0}));
+      this.checkpoints=copyList(l.checkpoints).map(v=>({...v,active:false}));
+      this.checkpointId='';
+      this.boss=this._makeBoss(l.bossSpec);
+      this.gustState=l.gusts?{phase:'calm',force:0,ratio:0}:null;
       this.hazards=copyList(l.hazards).map(v=>({...v,origin:v.x,active:false,phase:0}));
       this.giftPads=copyList(l.giftPads).map(g=>({...g,bounceAnim:0}));
       this.collectibles=copyList(l.collectibles).map(item=>({...item,taken:false}));
       this.stats=makeStats(this.collectibles.length);
       this.banter=null;this._banterOnce=new Set();this._held={};
-      this.exitCount=0;this.firstTrain=this.roomIndex===2;this.trainLeft=this.roomIndex===2?l.firstTrainSeconds+this.trainBonus:0;
+      this.exitCount=0;
+      this.firstTrain=Boolean(l.firstTrainSeconds);
+      this.trainLeft=l.firstTrainSeconds?l.firstTrainSeconds+this.trainBonus:0;
       this.reservation=false;this.route='';this.lastHint=-20;this.holdLock=0;this.reviveTarget=-1;
       this.goalText=l.objective;this.prompt='';this.trajectory=[];this.risk=[];this.previous={};this.failTime=0;
       this.tutorialStep=0;this.tutFlags={moved:false,jumped:false,switchedBoss:false,bracedBoss:false};
@@ -64,7 +107,12 @@
         const lines=[
           [1,'风雪把墨镜都吹起雾了，Goldie 借一爪？','open0'],
           [1,'暖灯真亮堂，低槽或者雨棚我来探路！','open1'],
-          [2,'踩准第二拍，送两位同时上踏板！','open2']
+          [2,'踩准第二拍，送两位同时上踏板！','open2'],
+          [0,'冰桥太滑啦，先去拉高架闸门吧！','open3'],
+          [2,'蒸汽机甲挡路！拉泄压阀或者直接接力撞它！','open4'],
+          [1,'缆车启动，钟楼的双钟铃板交给我们！','open5'],
+          [0,'风好大！听见预警就按 K 接招稳住！','open6'],
+          [2,'最终战！除雪巨兽冲完会过热，趁机冲上末班车！','open7']
         ];
         const entry=lines[this.roomIndex];
         if(entry)this._say(entry[0],entry[1],0,entry[2],3.0,false);
@@ -175,8 +223,13 @@
       return this.platforms.find(p=>x>=p.x-2&&x<=p.x+p.w+2&&Math.abs(y-p.y)<=tolerance);
     }
     _stair(c){return this.level.ladders.find(l=>(!l.gate||this.gates[l.gate])&&Math.abs(c.x-l.x)<53&&Math.abs(c.y-l.y)<25);}
+    _stairDown(c){return this.level.ladders.find(l=>(!l.gate||this.gates[l.gate])&&l.topY<l.y-30&&Math.abs(c.x-l.topX)<42&&Math.abs(c.y-l.topY)<25&&this._floor(l.x,l.y)?.kind!=='net');}
     _ladder(c,l) {
       Object.assign(c,{x:l.topX,y:l.topY,vx:0,vy:0,grounded:true,hang:null,flight:0,slide:0,dash:0,stun:0,coyote:.1,relayChain:0});
+      c.safe={x:c.x,y:c.y};this._fx('land',c.x,c.y,c.id);this._sfx('jump');
+    }
+    _ladderDown(c,l) {
+      Object.assign(c,{x:l.x,y:l.y,vx:0,vy:0,grounded:true,hang:null,flight:0,slide:0,dash:0,stun:0,coyote:.1,relayChain:0});
       c.safe={x:c.x,y:c.y};this._fx('land',c.x,c.y,c.id);this._sfx('jump');
     }
     _climb(c) {
@@ -219,10 +272,31 @@
         this._fx('rescue',c.x,c.y-20,c.id,c.face);this._sfx('grab');this._note('Bailey 抓住 '+catchCat.name+'，把它拉上了平台。');return true;
       }
       const lever=this.switches.find(s=>near(c,s,61,38));
-      if(lever&&!this.gates.bridge){
-        if(c.id!==1){this._note('拉环藏在护罩里，换 Bailey 操作。');return false;}
-        lever.on=true;this.route=lever.id;
-        this._open(lever.id==='canopy'?'雨棚捷径已开启，检修梯与连接桥已锁定。':'维修手闸已打开，靠近梯子按 E 回到上层。');return true;
+      if(lever&&lever.kind==='bossSwitch'){
+        if(this.boss&&this.boss.state!=='defeated'){
+          if((lever.cooldown||0)>0){this._note('阀门正在泄压冷却中…');return false;}
+          lever.on=true;lever.cooldown=8.0;
+          this.boss.shield=false;this.boss.state='vulnerable';this.boss.stateTime=0;this.boss.vx=0;this.boss.hazards=[];
+          this.boss.ventSide=lever.side==='left'?'right':'left';
+          this._fx('airRelay',this.boss.x,this.boss.y-50,-1,1,.65);this._sfx('bossBreak');
+          this._note(lever.label+'启动！'+this.boss.name+' 护盾已破，快攻击核心！');
+          return true;
+        }
+        return false;
+      }
+      if(lever){
+        const gateName=lever.opens||'bridge';
+        if(!this.gates[gateName]){
+          const req=lever.onlyCat===undefined?1:lever.onlyCat;
+          if(req!==-1&&c.id!==req){this._note('拉环藏在护罩里，换 '+TITLES[req]+' 操作。');return false;}
+          lever.on=true;this.route=lever.id;
+          if(gateName==='bridge'){
+            this._open(lever.id==='canopy'?'雨棚捷径已开启，检修梯与连接桥已锁定。':lever.label+'已打开，前方通路已锁定。');
+          }else{
+            this._openGate(gateName,lever.label+'已打开！前方通道解锁。');
+          }
+          return true;
+        }
       }
       if(this._onExit(c)){
         if(!this.gates.bridge){this._note('先解除本房的门锁。');return false;}
@@ -234,8 +308,8 @@
         this.cleared=true;this._syncTutorial();this._sfx('celebrate');
         this.onEvent('clear',{
           time:this.time,damage:this.damage,rescues:this.rescues,
-          firstTrain:this.roomIndex===2&&this.firstTrain,
-          trainLeft:this.roomIndex===2?this.trainLeft:0,
+          firstTrain:Boolean(this.level.firstTrainSeconds)&&this.firstTrain,
+          trainLeft:this.level.firstTrainSeconds?this.trainLeft:0,
           route:this.route,reservation:this.reservation,tutorial:this.isTutorial,
           stats:cloneStats(this.stats)
         });
@@ -251,6 +325,8 @@
           this._note('芯片已交给 '+other.name+'。');this.holdLock=.28;return true;
         }
         if(c.grounded){
+          const ladderDown=this._stairDown(c);
+          if(ladderDown&&!this.gates.bridge){this._ladderDown(c,ladderDown);this.holdLock=.24;return true;}
           const h=heldArg&&typeof heldArg==='object'?heldArg:this._held;
           const movingDir=h?.right?1:h?.left?-1:(Math.abs(c.vx)>25?Math.sign(c.vx):0);
           if(movingDir!==0){
@@ -264,13 +340,152 @@
           }
         }
       }
+      const ladderDown=this._stairDown(c);
+      if(ladderDown&&c.grounded&&!this.gates.bridge){this._ladderDown(c,ladderDown);this.holdLock=.24;return true;}
       return false;
+    }
+    _openGate(name,text) {
+      if(this.gates[name])return;
+      this.gates[name]=true;this._rebuildPlatforms();
+      this._fx('gate',this.cats[this.active]?.x||400,(this.cats[this.active]?.y||400)-20,-1,1,.65);
+      this._sfx('gate');this._note(text);this._hud();
     }
     _open(text) {
       if(this.gates.bridge)return;
-      this.gates.bridge=true;this.platforms=this.level.platforms.filter(p=>!p.gate||this.gates[p.gate]);
+      this.gates.bridge=true;this._rebuildPlatforms();
       for(const o of this.cats)if(!o.parked&&o.hp>0){o.mode='follow';o.explicitFollow=true;}
       this._fx('gate',this.level.exit.x,this.level.exit.y,-1,1,.75);this._sfx('gate');this._note(text);this._hud();
+    }
+    _hitBoss(sourceCat,viaRelay=false) {
+      const b=this.boss;
+      if(!b||b.state==='defeated'||b.invuln>0)return false;
+      if(!viaRelay&&b.shield){
+        this._note(b.name+' 护盾开启中！拉闸破盾或用接力飞猫直撞！');
+        this._sfx('hit');
+        return false;
+      }
+      b.hp=Math.max(0,b.hp-1);
+      b.invuln=1.1;b.hazards=[];b.vx=0;
+      if(viaRelay){
+        this._sfx('bossBreak');
+        this._fx('airRelay',b.x,b.y-b.h*.5,sourceCat.id,Math.sign(b.x-sourceCat.x)||1,.75);
+        const dir=Math.sign(sourceCat.x-b.x)||-1;
+        Object.assign(sourceCat,{vx:dir*220,vy:-340,flight:0,invuln:1.2,grounded:false,relayChain:0});
+      }else{
+        this._sfx('bossHit');
+        this._fx('hit',b.x,b.y-b.h*.5,sourceCat.id,sourceCat.face,.55);
+      }
+      if(b.hp<=0){
+        b.state='defeated';b.shield=false;b.stateTime=0;
+        this._sfx('bossDefeat');
+        this._fx('treat',b.x,b.y-b.h*.5,-1,1,1.3);
+        this._open(b.name+' 已被击破！胜利桥放下，带全员登车！');
+      }else{
+        b.phase=b.maxHp-b.hp+1;
+        b.state='hurt';b.stateTime=0;
+        b.shield=false;
+        b.ventSide=b.ventSide==='left'?'right':'left';
+        this._note('漂亮击中！'+b.name+' 剩余 '+b.hp+'/'+b.maxHp+' 核（进入第 '+b.phase+' 阶段）');
+      }
+      return true;
+    }
+    _tickBoss(dt) {
+      const b=this.boss;
+      if(!b||b.state==='defeated')return;
+      if(b.invuln>0)b.invuln=Math.max(0,b.invuln-dt);
+      b.stateTime+=dt;
+      const aliveCats=this.cats.filter(c=>!c.parked&&c.hp>0);
+      const focus=aliveCats.length?aliveCats.reduce((best,c)=>Math.abs(c.x-b.x)<Math.abs(best.x-b.x)?c:best):this.cats[0];
+      if(b.state==='hurt'){
+        if(b.stateTime>=0.9){b.state='patrol';b.stateTime=0;b.shield=true;b.attackCount=0;}
+      }else if(b.state==='vulnerable'){
+        b.shield=false;b.vx=0;
+        if(b.stateTime>=6.0){b.state='patrol';b.stateTime=0;b.shield=true;b.attackCount=0;this._note(b.name+' 重新升起护盾！');}
+      }else if(b.state==='patrol'){
+        const dir=focus?(Math.sign(focus.x-b.x)||b.face):b.face;
+        b.face=dir;
+        const spd=(b.kind==='plow'?105:72)+(b.phase-1)*18;
+        if(focus&&Math.abs(focus.x-b.x)>95)b.vx=dir*spd;
+        else b.vx=0;
+        b.x=clamp(b.x+b.vx*dt,b.minX,b.maxX);
+        if(b.stateTime>=1.6){
+          b.vx=0;b.stateTime=0;
+          if(b.attackCount>=2){
+            b.state='vulnerable';b.shield=false;b.attackCount=0;
+            this._note(b.name+' 核心过热暴露！快按 J 进攻或接力飞撞！');
+          }else{
+            if(b.kind==='mech'){
+              b.attackKind=(b.attackCount%2===0)?'beam':'shock';
+            }else{
+              if(b.phase===1)b.attackKind='charge';
+              else if(b.phase===2)b.attackKind=(b.attackCount%2===0)?'charge':'bombs';
+              else b.attackKind=['charge','bombs','shock'][b.attackCount%3];
+            }
+            b.state='telegraph';
+            this._sfx('bossWarn');
+          }
+        }
+      }else if(b.state==='telegraph'){
+        b.vx=0;
+        const warnDur=b.attackKind==='charge'?1.3:b.attackKind==='bombs'?1.25:1.15;
+        if(b.stateTime>=warnDur){
+          b.state='attack';b.stateTime=0;b.hazards=[];
+          if(b.attackKind==='beam'){
+            b.hazards.push({kind:'beam',x:b.x+b.face*360,y:b.y-36,w:700,h:28,dir:b.face,life:1.1,maxLife:1.1});
+          }else if(b.attackKind==='shock'){
+            const sSpd=265+(b.phase-1)*42;
+            b.hazards.push({kind:'shock',x:b.x-42,y:b.y,w:36,h:24,vx:-sSpd,life:2.3,maxLife:2.3});
+            b.hazards.push({kind:'shock',x:b.x+42,y:b.y,w:36,h:24,vx:sSpd,life:2.3,maxLife:2.3});
+          }else if(b.attackKind==='charge'){
+            const cDir=focus?(Math.sign(focus.x-b.x)||b.face):b.face;
+            b.face=cDir;b.vx=cDir*(430+(b.phase-1)*45);
+          }else if(b.attackKind==='bombs'){
+            const xs=[b.x-280,b.x-30,b.x+250].map(v=>clamp(v,260,1540));
+            for(let i=0;i<xs.length;i++){
+              b.hazards.push({kind:'bomb',x:xs[i]+(b.phase>2?(i-1)*45:0),y:b.y,w:66,h:34,warn:.95,life:1.35,maxLife:1.35});
+            }
+          }
+        }
+      }else if(b.state==='attack'){
+        if(b.attackKind==='charge'){
+          b.x+=b.vx*dt;
+          if(b.x<=b.minX||b.x>=b.maxX){
+            b.x=clamp(b.x,b.minX,b.maxX);b.vx=0;
+            b.state='vulnerable';b.stateTime=0;b.shield=false;b.attackCount=0;
+            this._fx('hit',b.x,b.y-40,-1,-b.face,.5);this._sfx('bossBreak');
+            this._note(b.name+' 撞边过热破盾！趁现在进攻核心！');
+            return;
+          }
+          if(b.stateTime>=2.2){b.vx=0;b.state='patrol';b.stateTime=0;b.attackCount++;}
+        }else{
+          const maxDur=b.attackKind==='beam'?1.2:b.attackKind==='bombs'?1.55:2.0;
+          if(b.stateTime>=maxDur){b.state='patrol';b.stateTime=0;b.attackCount++;}
+        }
+      }
+      // Advance Boss hazards deterministically.
+      for(let i=b.hazards.length-1;i>=0;i--){
+        const hz=b.hazards[i];
+        hz.life-=dt;
+        if(hz.kind==='shock')hz.x+=hz.vx*dt;
+        if(hz.kind==='bomb'&&hz.warn>0)hz.warn=Math.max(0,hz.warn-dt);
+        if(hz.life<=0)b.hazards.splice(i,1);
+      }
+      // Collisions with cats (skip parked/dueling cats).
+      for(const c of this.cats){
+        if(c.parked||c.hp<=0)continue;
+        const overlapBoss=Math.abs(c.x-b.x)<(b.w*.48+18)&&Math.abs((c.y-22)-(b.y-b.h*.5))<(b.h*.52+20);
+        if(overlapBoss){
+          if(c.flight>0){this._hitBoss(c,true);continue;}
+          if(b.state==='attack'&&b.attackKind==='charge')this._hurt(c,Math.sign(c.x-b.x)||b.face,'boss');
+        }
+        for(const hz of b.hazards){
+          if(hz.kind==='bomb'&&hz.warn>0)continue;
+          const hit=hz.kind==='beam'
+            ?Math.abs(c.x-hz.x)<hz.w*.5&&Math.abs((c.y-20)-hz.y)<hz.h*.5+16
+            :Math.abs(c.x-hz.x)<hz.w*.5+12&&Math.abs(c.y-hz.y)<hz.h+12;
+          if(hit)this._hurt(c,Math.sign(c.x-hz.x)||1,'boss');
+        }
+      }
     }
     _inRange(c,o){
       if(o===c||o.parked||c.parked||o.hp===0)return false;
@@ -337,6 +552,13 @@
         const d=(b.x-c.x)*c.face;
         if(Math.abs(b.y-c.y)<65&&(c.id===2?Math.abs(d)<=150:d>=-12&&d<=RANGE[c.id]+18)){
           b.vx=(Math.sign(b.x-c.x)||c.face)*[330,256,302][c.id];this._fx('hit',b.x,b.y-10,c.id,Math.sign(b.vx));
+        }
+      }
+      if(this.boss&&this.boss.state!=='defeated'){
+        const d=(this.boss.x-c.x)*c.face;
+        const reach=RANGE[c.id]+this.boss.w*.46+(c.id===0?22*c.charge/.48:0);
+        if(Math.abs(this.boss.y-c.y)<110&&(c.id===2?Math.abs(d)<=reach:d>=-20&&d<=reach)){
+          this._hitBoss(c,false);
         }
       }
       // Resolve every target from the same origin before recoil can return a downed cat to safety.
@@ -455,19 +677,26 @@
         c.dash=0;c.vx=clamp(c.vx,-WALK[c.id],WALK[c.id]);
       }
       c.x=clamp(c.x+c.vx*dt,16,this.level.width-16);
+      if(this.gustState?.phase==='blow'&&c.mode!=='brace'&&!c.parked&&c.hp>0){
+        c.x=clamp(c.x+this.gustState.force*0.28*dt,16,this.level.width-16);
+      }
       if(c.dash>0)for(const b of this.crates){
         if(Math.abs(c.y-b.y)<15&&(b.x-c.x)*c.face>=0&&(b.x-c.x)*c.face<b.w/2+19){
           b.vx=c.face*Math.max(Math.abs(b.vx),85);
         }
       }
-      const wall=this.level.wall;
-      if(wall&&c.y>wall.y+16&&c.y<=wall.y+wall.h+44&&!this.gates.bridge) {
-        const inside=c.x>wall.x-11&&c.x<wall.x+wall.w+11;
-        const canCrawl=c.id===1&&(c.slide>0||c.tunnelPass)&&c.y>=451;
-        if(inside&&canCrawl)c.tunnelPass=true;
-        else if(inside){c.x=oldX<=wall.x?wall.x-12:oldX>=wall.x+wall.w?wall.x+wall.w+12:oldX;c.vx=0;}
-        if(!inside)c.tunnelPass=false;
-      }else c.tunnelPass=false;
+      for(const wall of this._walls()){
+        if(wall.blockGate&&this.gates[wall.blockGate])continue;
+        if(!wall.blockGate&&this.gates.bridge)continue;
+        if(c.y>wall.y+16&&c.y<=wall.y+wall.h+44){
+          const inside=c.x>wall.x-11&&c.x<wall.x+wall.w+11;
+          const canCrawl=wall.kind==='grille'&&c.id===1&&(c.slide>0||c.tunnelPass)&&c.y>=wall.y+wall.h+3;
+          if(inside&&canCrawl)c.tunnelPass=true;
+          else if(inside){c.x=oldX<=wall.x?wall.x-12:oldX>=wall.x+wall.w?wall.x+wall.w+12:oldX;c.vx=0;}
+          if(!inside)c.tunnelPass=false;
+        }else if(c.tunnelPass&&wall.kind==='grille')c.tunnelPass=false;
+      }
+      if(!this._walls().length)c.tunnelPass=false;
       c.vy=Math.min(790,c.vy+GRAVITY*dt);
       const oldVy=c.vy;
       c.y+=c.vy*dt;c.grounded=false;
@@ -483,7 +712,7 @@
             c.y=p.y;c.vy=0;c.grounded=true;c.relayChain=0;
             if(!oldGrounded){c.squash=1;this._fx('land',c.x,c.y,c.id,c.face,.25);if(controlled||c.flight>0)this._sfx('land');}
             c.flight=0;
-            if(p.kind!=='net'&&p.w>=44&&c.x>=p.x+14&&c.x<=p.x+p.w-14&&!this.hazards.some(h=>Math.abs(c.x-h.x)<h.w/2+21&&Math.abs(c.y-h.y)<20)){
+            if(p.kind!=='net'&&p.kind!=='mover'&&p.w>=44&&c.x>=p.x+14&&c.x<=p.x+p.w-14&&!this.hazards.some(h=>Math.abs(c.x-h.x)<h.w/2+21&&Math.abs(c.y-h.y)<20)){
               c.safe={x:c.x,y:c.y};
             }
           }
@@ -507,6 +736,33 @@
       this.time+=dt;this.holdLock=Math.max(0,this.holdLock-dt);
       if(this.banter){this.banter.life-=dt;if(this.banter.life<=0)this.banter=null;}
       for(const g of this.giftPads)if(g.bounceAnim>0)g.bounceAnim=Math.max(0,g.bounceAnim-dt);
+      for(const sw of this.switches)if(sw.cooldown>0){sw.cooldown=Math.max(0,sw.cooldown-dt);if(sw.cooldown===0&&sw.kind==='bossSwitch')sw.on=false;}
+      // Advance deterministic moving platforms and carry grounded cats & crates.
+      for(const m of this.movers){
+        const prevX=m.x,prevY=m.y;
+        const u=0.5-0.5*Math.cos(2*Math.PI*(this.time/(m.period||5)+(m.phase||0)));
+        m.x=m.originX+(m.dx||0)*u;
+        m.y=m.originY+(m.dy||0)*u;
+        const mdx=m.x-prevX,mdy=m.y-prevY;
+        m.vx=dt>0?mdx/dt:0;m.vy=dt>0?mdy/dt:0;
+        for(const c of this.cats){
+          if(!c.parked&&c.hp>0&&c.grounded&&c.x>=prevX-4&&c.x<=prevX+m.w+4&&Math.abs(c.y-prevY)<=6){
+            c.x=clamp(c.x+mdx,16,this.level.width-16);c.y+=mdy;
+          }
+        }
+        for(const b of this.crates){
+          if(b.x>=prevX-4&&b.x<=prevX+m.w+4&&Math.abs(b.y-prevY)<=6){b.x+=mdx;b.y+=mdy;}
+        }
+      }
+      // Compute periodic blizzard gusts.
+      const gSpec=this.level.gusts;
+      if(gSpec&&(!gSpec.bossPhaseMin||(this.boss&&this.boss.phase>=gSpec.bossPhaseMin&&this.boss.state!=='defeated'))){
+        const gp=(this.time%gSpec.period)/gSpec.period;
+        const gPhase=gp>=gSpec.activeStart&&gp<gSpec.activeEnd?'blow':gp>=gSpec.warnStart&&gp<gSpec.activeStart?'warn':'calm';
+        this.gustState={phase:gPhase,force:gPhase==='blow'?gSpec.force:0,ratio:gp};
+      }else if(this.gustState){
+        this.gustState={phase:'calm',force:0,ratio:0};
+      }
       if(this.stats.perCat[this.active]&&this.cats[this.active]?.hp>0)this.stats.perCat[this.active].activeTime+=dt;
       for(const h of this.hazards){
         const phase=(this.time%h.period)/h.period;h.phase=phase;h.active=phase>=.68&&phase<.88;
@@ -533,11 +789,22 @@
         const crateFloor=this.platforms.find(p=>b.x>=p.x&&b.x<=p.x+p.w&&Math.abs(b.y-p.y)<=6);
         const friction=crateFloor?.surface==='ice'?.95:2.55;
         b.x=clamp(b.x+b.vx*dt,b.w/2,this.level.width-b.w/2);b.vx*=Math.exp(-dt*friction);
-        // The two emergency loads ride captive rails so a box cannot be lost.
-        if(this.roomIndex===2)b.x=b.home<700?clamp(b.x,393,555):clamp(b.x,885,1064);
-        if(this.roomIndex<=0)b.x=clamp(b.x,25,390);
+        // Emergency loads ride captive rails or explicit min/max bounds so a box cannot be lost.
+        if(Number.isFinite(b.minX)&&Number.isFinite(b.maxX))b.x=clamp(b.x,b.minX,b.maxX);
+        else if(this.roomIndex===2)b.x=b.home<700?clamp(b.x,393,555):clamp(b.x,885,1064);
+        else if(this.roomIndex<=0)b.x=clamp(b.x,25,390);
         if(Math.abs(b.vx)<1)b.vx=0;
       }
+      for(const cp of this.checkpoints){
+        if(cp.active)continue;
+        if(this.cats.some(c=>!c.parked&&c.hp>0&&Math.abs(c.x-cp.x)<42&&Math.abs(c.y-cp.y)<48)){
+          cp.active=true;this.checkpointId=cp.id;
+          for(const c of this.cats)c.safe={x:cp.x,y:cp.y};
+          this._sfx('checkpoint');this._fx('gate',cp.x,cp.y-24,-1,1,.65);
+          this._note('已点亮检查点：'+cp.label+'！');
+        }
+      }
+      this._tickBoss(dt);
       for(const h of this.hazards)if(h.active)for(const c of this.cats){
         if(c.hp>0&&Math.abs(c.x-h.x)<h.w/2&&Math.abs(c.y-h.y)<48)this._hurt(c,Math.sign(c.x-h.x)||1,'scanner');
       }
@@ -550,6 +817,20 @@
           const [l,r,al,ar]=this.plates;
           if((l.pressed||al.pressed)&&(r.pressed||ar.pressed)){
             this.route=(l.pressed&&r.pressed)?'duet':'weights';this._open(this.route==='duet'?'双拍接力成功！登车桥已锁定。':'配重锁住道岔！登车桥已开启。');
+          }
+        }
+        const twinPlates=this.plates.filter(p=>p.group==='twin');
+        if(twinPlates.length>=2&&twinPlates.every(p=>p.pressed)){
+          const target=twinPlates[0].opens||'bridge';
+          this.route='twin';
+          if(target==='bridge')this._open('双钟铃板共鸣！终桥已锁定！');
+          else this._openGate(target,'双板联动完成！通道已开启。');
+        }
+        for(const p of this.plates){
+          if(!p.group&&p.opens&&p.pressed){
+            this.route=p.id;
+            if(p.opens==='bridge')this._open(p.label+'已压实！前方桥梁解锁。');
+            else this._openGate(p.opens,p.label+'已触发！');
           }
         }
       }
@@ -603,16 +884,16 @@
           this._fx('splash',safe.x,safe.y,-1);this._note('芯片被风雪吹回安全平台。');
         }
       }
-      if(this.roomIndex===2){
+      if(this.level.firstTrainSeconds){
         this.trainLeft=Math.max(0,this.level.firstTrainSeconds+this.trainBonus-this.time);
         if(this.firstTrain&&this.trainLeft<=15&&this.trainLeft>0)this._say(2,'铃声催了，全员冲刺！',1,'train15',2.8);
-        if(this.trainLeft===0&&this.firstTrain){this.firstTrain=false;this._note('首班已离站。下一班等你们到齐，配重轨和登车桥继续工作。');this._sfx('depart');}
+        if(this.trainLeft===0&&this.firstTrain){this.firstTrain=false;this._note('首班已离站。下一班等你们到齐，登车桥继续开放。');this._sfx('depart');}
       }
       this.effects.forEach(e=>e.life-=dt);this.effects=this.effects.filter(e=>e.life>0);
       this._syncTutorial();
       if(this.cats.every(c=>c.hp===0)){
         this.failTime+=dt;
-        if(this.failTime>.8){const lost=this.damage;this.reset(false);this.onEvent('wipe',{damage:lost});this._note('全队休整，已返回入房检查点。');}
+        if(this.failTime>.8){const lost=this.damage;this._restoreAtCheckpoint(lost);}
       }
     }
     step(dt,held={}) {
@@ -638,9 +919,14 @@
       else if(c.hang)this.prompt='空格 攀上白檐 · ↓ 松爪';
       else if(!this.gates.bridge&&this.switches.some(s=>near(c,s,61,38)))this.prompt='E 拉动手闸';
       else if(this._onExit(c))this.prompt=this.exitCount===3&&this.gates.bridge?(this.isTutorial?'E 领圣诞猫条 · 正式启程':'E 领圣诞猫条 · 全员出发'):'全员集合 '+this.exitCount+'/3';
-      else if(this._stair(c))this.prompt='E 攀梯';
+      else if(this._stair(c)||(!this.gates.bridge&&this._stairDown(c)))this.prompt='E 攀梯';
       else if(c.mode==='brace')this.prompt='接招就绪 · K 解除';
       else if(this.chip.carrier===c.id&&this.cats.some(o=>o!==c&&!o.parked&&o.hp>0&&o.grounded&&near(c,o,68,32)))this.prompt='E 将芯片交给同伴';
+      if(this.boss&&this.boss.state!=='defeated'){
+        this.goalText=this.boss.shield
+          ?('Boss 护盾中（'+this.boss.hp+'/'+this.boss.maxHp+' 核）：拉高台阀门或用接力飞猫撞击破盾！')
+          :('Boss 过热暴露（'+this.boss.hp+'/'+this.boss.maxHp+' 核）：趁现在按 J 进攻或接力飞撞！');
+      }
       if(this.roomIndex===2&&!this.gates.bridge&&c.y>460)this.goalText='将下层两只配重推上黄铜轨，或从梯子返回双月台。';
       if(this.isTutorial){
         const goals=[

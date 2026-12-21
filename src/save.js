@@ -9,16 +9,20 @@
   const clampNum=(n,max=10000000)=>Number.isFinite(n)&&n>=0?Math.min(max,n):0;
   const emptyCatStat=()=>({relaysGiven:0,relaysReceived:0,friendlyHitsDealt:0,falls:0,rescuesGiven:0,catches:0,recoils:0});
   const freshRunStats=()=>({perfectBeats:0,maxRelayChain:0,falls:0,friendlyHits:0});
+  const STATIONS=(typeof window!=='undefined'&&Array.isArray(window.RainLevels)&&window.RainLevels.length)?window.RainLevels.length:8;
+  const LAST_ROOM=STATIONS-1;
+  const hasFirstTrain=i=>(typeof window!=='undefined'&&window.RainLevels?.[i])?Boolean(window.RainLevels[i].firstTrainSeconds):(i===2||i===LAST_ROOM);
+  const hasReservation=i=>(typeof window!=='undefined'&&window.RainLevels?.[i])?Boolean(window.RainLevels[i].reservation):(i===1||i===6);
   const freshLeaderboard=()=>({
     bestCampaignTime:null,bestTrainLeft:0,cleanClears:0,zeroFallClears:0,
     totalPerfectBeats:0,bestPerfectBeats:0,maxRelayChain:0,totalRelays:0,totalAirRelays:0,
     maxLaunchSpeed:0,totalRescues:0,maxFriendlyHits:0,totalFriendlyHits:0,maxFalls:0,totalFalls:0,
-    bestCollectibles:[0,0,0],collectiblesTotal:[0,0,0],
+    bestCollectibles:Array(STATIONS).fill(0),collectiblesTotal:Array(STATIONS).fill(0),
     perCat:[0,1,2].map(emptyCatStat),recentRuns:[],runStats:freshRunStats()
   });
   const freshSideRecords=()=>({giftToss:null});
   const freshOnlineStats=()=>({version:1,duels:{played:0,wins:0,losses:0,streak:0,bestStreak:0,byGame:{}},recoilHits:0,recoilShields:0,coopClears:0,awardsEarned:[]});
-  const fresh=()=>({version:1,unlocked:0,run:null,records:[null,null,null],journeys:0,lastTicket:null,
+  const fresh=()=>({version:1,unlocked:0,run:null,records:Array(STATIONS).fill(null),journeys:0,lastTicket:null,
     prefs:{volume:0.45,mute:false,reduced:window.matchMedia('(prefers-reduced-motion: reduce)').matches,touch:false},
     leaderboard:freshLeaderboard(),sideRecords:freshSideRecords()});
 
@@ -43,8 +47,8 @@
     d.totalFriendlyHits=clampInt(raw.totalFriendlyHits);
     d.maxFalls=clampInt(raw.maxFalls);
     d.totalFalls=clampInt(raw.totalFalls);
-    if(Array.isArray(raw.bestCollectibles))d.bestCollectibles=[0,1,2].map(i=>clampInt(raw.bestCollectibles[i],100));
-    if(Array.isArray(raw.collectiblesTotal))d.collectiblesTotal=[0,1,2].map(i=>clampInt(raw.collectiblesTotal[i],100));
+    if(Array.isArray(raw.bestCollectibles))d.bestCollectibles=Array.from({length:STATIONS},(_,i)=>clampInt(raw.bestCollectibles[i],100));
+    if(Array.isArray(raw.collectiblesTotal))d.collectiblesTotal=Array.from({length:STATIONS},(_,i)=>clampInt(raw.collectiblesTotal[i],100));
     if(Array.isArray(raw.perCat)){
       d.perCat=[0,1,2].map(i=>{
         const src=isPlainObj(raw.perCat[i])?raw.perCat[i]:{};
@@ -84,14 +88,25 @@
     return d;
   }
   function checked(a){
-    if(!a||a.version!==1||!integer(a.unlocked,2)||!integer(a.journeys,10000000)||!Array.isArray(a.records)||a.records.length!==3)throw Error('存档格式或版本不兼容');
+    if(!isPlainObj(a)||a.version!==1||!integer(a.unlocked,LAST_ROOM)||!integer(a.journeys,10000000)||!Array.isArray(a.records)||(a.records.length!==3&&a.records.length!==STATIONS))throw Error('存档格式或版本不兼容');
     if(!a.prefs||!Number.isFinite(a.prefs.volume)||a.prefs.volume<0||a.prefs.volume>1||['mute','reduced','touch'].some(k=>typeof a.prefs[k]!=='boolean'))throw Error('设置数据不完整');
     if(a.run!==null&&(!a.run||!integer(a.run.room,a.unlocked)||!Array.isArray(a.run.results)||a.run.results.length!==a.run.room||!a.run.results.every(validResult)))throw Error('检查点数据不完整');
     if(a.records.some(r=>r!==null&&(!validResult(r)||!integer(r.wins,10000000)||typeof r.clean!=='boolean'||typeof r.saved!=='boolean')))throw Error('车票数据无效');
-    if(a.lastTicket!==null&&(!Array.isArray(a.lastTicket)||a.lastTicket.length!==3||!a.lastTicket.every(validResult)))throw Error('通关票据无效');
-    a.leaderboard=normalizeLeaderboard(a.leaderboard);
-    a.sideRecords=normalizeSideRecords(a.sideRecords);
-    return a;
+    if(a.lastTicket!==null&&(!Array.isArray(a.lastTicket)||(a.lastTicket.length!==3&&a.lastTicket.length!==STATIONS)||!a.lastTicket.every(validResult)))throw Error('通关票据无效');
+    const wasLegacy=a.records.length===3;
+    const records=Array.from({length:STATIONS},(_,i)=>i<a.records.length?a.records[i]:null);
+    let unlocked=a.unlocked;
+    if(wasLegacy&&a.records[2]!==null&&LAST_ROOM>=3)unlocked=Math.max(unlocked,3);
+    return {
+      ...a,
+      unlocked,
+      records,
+      lastTicket:a.lastTicket===null?null:a.lastTicket.slice(),
+      run:a.run===null?null:{room:a.run.room,results:a.run.results.slice()},
+      prefs:{volume:a.prefs.volume,mute:a.prefs.mute,reduced:a.prefs.reduced,touch:a.prefs.touch},
+      leaderboard:normalizeLeaderboard(a.leaderboard),
+      sideRecords:normalizeSideRecords(a.sideRecords)
+    };
   }
   let key=KEY, state=fresh(), issue='', previous=null, roomMemory=null, onlineStatsMemory=null;
 
@@ -129,22 +144,25 @@
   function ticket(result,station) {
     if (!validResult(result)) throw Error('车票数据无效');
     return {time:result.time,damage:result.damage,rescues:result.rescues,
-      firstTrain:station===2 && result.firstTrain,reservation:station===1 && result.reservation===true};
+      firstTrain:hasFirstTrain(station) && result.firstTrain,reservation:hasReservation(station) && result.reservation===true};
   }
   function entry(room,results) {
-    if (!integer(room,2) || !Array.isArray(results) || results.length!==room) throw Error('站台入口无效');
+    if (!integer(room,LAST_ROOM) || !Array.isArray(results) || results.length!==room) throw Error('站台入口无效');
     return {version:1,room,results:results.map(ticket)};
   }
   function soloEntry() {
     if (state.run) return entry(state.run.room,state.run.results);
-    if (state.lastTicket) return entry(2,state.lastTicket.slice(0,2));
+    if (state.lastTicket) {
+      const target=Math.min(LAST_ROOM,state.lastTicket.length-1);
+      return entry(target,state.lastTicket.slice(0,target));
+    }
     return null;
   }
   function roomRecord(v) {
     if (!v || v.version!==1 || v.entry?.version!==1) throw Error('联机检查点格式无效');
     const base=entry(v.entry.room,v.entry.results);
-    if (v.finalTicket!==null && base.room!==2) throw Error('终点车票数据无效');
-    return {version:1,entry:base,finalTicket:v.finalTicket===null?null:ticket(v.finalTicket,2)};
+    if (v.finalTicket!==null && base.room!==LAST_ROOM && base.room!==2) throw Error('终点车票数据无效');
+    return {version:1,entry:base,finalTicket:v.finalTicket===null?null:ticket(v.finalTicket,base.room)};
   }
   function readRoom() {
     if (roomMemory?.volatile) return roomMemory.value;
@@ -156,7 +174,7 @@
   function fromWorld(world) {
     if (!Array.isArray(world.results) || world.results.length!==world.roomIndex+(world.completed?1:0)) throw Error('房间检查点不完整');
     const base=entry(world.roomIndex,world.results.slice(0,world.roomIndex));
-    return roomRecord({version:1,entry:base,finalTicket:world.completed?world.results[2]:null});
+    return roomRecord({version:1,entry:base,finalTicket:world.completed?world.results[world.roomIndex]:null});
   }
   function saveRoom(value) {
     const prepared=roomRecord(value);
@@ -189,7 +207,7 @@
     state.leaderboard=lb;
     if(r.damage===0)lb.cleanClears++;
     lb.totalRescues+=clampInt(r.rescues);
-    if(i===2&&Number.isFinite(r.trainLeft)&&r.trainLeft>=0){
+    if(hasFirstTrain(i)&&Number.isFinite(r.trainLeft)&&r.trainLeft>=0){
       lb.bestTrainLeft=Math.max(lb.bestTrainLeft,clampNum(r.trainLeft,3600));
     }
     const s=isPlainObj(r.stats)?r.stats:null;
@@ -210,7 +228,7 @@
         lb.runStats.falls+=fl;
         lb.runStats.friendlyHits+=fh;
       }
-      if(i>=0&&i<3){
+      if(i>=0&&i<STATIONS){
         lb.bestCollectibles[i]=Math.max(lb.bestCollectibles[i],clampInt(s.collectibles,100));
         if(s.collectiblesTotal!==undefined)lb.collectiblesTotal[i]=Math.max(lb.collectiblesTotal[i],clampInt(s.collectiblesTotal,100));
       }
@@ -223,7 +241,7 @@
         });
       }
     }
-    if(!practice&&i===2&&Array.isArray(results)&&results.length===3){
+    if(!practice&&i===LAST_ROOM&&Array.isArray(results)&&results.length===STATIONS){
       const totalTime=results.reduce((a,x)=>a+x.time,0);
       const totalDmg=results.reduce((a,x)=>a+x.damage,0);
       const totalResc=results.reduce((a,x)=>a+x.rescues,0);
@@ -243,7 +261,7 @@
   }
 
   function finish(i,r,practice){
-    if(!validResult(r))throw Error('无效结算');
+    if(!integer(i,LAST_ROOM)||!validResult(r))throw Error('无效结算');
     const cleanRes={time:r.time,damage:r.damage,rescues:r.rescues,firstTrain:!!r.firstTrain,...(r.reservation===true?{reservation:true}:{})};
     const old=state.records[i];
     state.records[i]={time:Math.min(cleanRes.time,old?.time??Infinity),damage:cleanRes.damage,rescues:cleanRes.rescues,
@@ -251,8 +269,8 @@
     let completedResults=null;
     if(!practice){
       const results=[...(state.run?.results||[]),cleanRes];
-      state.unlocked=Math.max(state.unlocked,Math.min(2,i+1));
-      if(i===2){completedResults=results;state.lastTicket=results;state.journeys++;state.run=null;}
+      state.unlocked=Math.max(state.unlocked,Math.min(LAST_ROOM,i+1));
+      if(i===LAST_ROOM){completedResults=results;state.lastTicket=results;state.journeys++;state.run=null;}
       else{state.run={room:i+1,results};}
     }
     applyLeaderboardStats(i,r,completedResults,practice);

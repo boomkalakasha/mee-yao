@@ -16,9 +16,9 @@ const seats = [0, 1, 2];
 const catNames = ['Goldie', 'Bailey', 'Boss'];
 const buttons = ['left', 'right', 'up', 'down', 'attack', 'interact'];
 const actions = new Set(['jump', 'attack', 'brace', 'interact', 'dash']);
-const paintFields = ['time', 'active', 'roomIndex', 'cats', 'chip', 'platforms', 'crates',
+const paintFields = ['time', 'active', 'roomIndex', 'cats', 'chip', 'platforms', 'movers', 'crates',
   'plates', 'switches', 'hazards', 'giftPads', 'collectibles', 'banter', 'stats', 'effects',
-  'gates', 'damage', 'rescues', 'exitCount', 'firstTrain', 'trainLeft', 'reservation', 'route', 'cleared'];
+  'gates', 'boss', 'gustState', 'checkpointId', 'damage', 'rescues', 'exitCount', 'firstTrain', 'trainBonus', 'trainLeft', 'reservation', 'route', 'cleared'];
 const rewardMs = 120_000;
 const seatValid = n => Number.isInteger(n) && n >= 0 && n < seats.length;
 
@@ -36,8 +36,8 @@ function readCheckpoint(data) {
     && Array.isArray(data.results) && data.results.length === data.room
     && data.results.every((r,i) => plain(r) && Object.keys(r).every(key => allowedTicket.includes(key))
       && Number.isFinite(r.time) && r.time >= 0 && r.time <= 31_536_000
-      && count(r.damage) && count(r.rescues) && r.firstTrain === false
-      && (r.reservation === undefined || r.reservation === false || (i === 1 && r.reservation === true)));
+      && count(r.damage) && count(r.rescues) && (r.firstTrain === false || (Boolean(RainLevels[i]?.firstTrainSeconds) && r.firstTrain === true))
+      && (r.reservation === undefined || r.reservation === false || (Boolean(RainLevels[i]?.reservation) && r.reservation === true)));
   requirePlay(valid, 'bad-checkpoint', '房间检查点无效，请选择已有的站台入口或从第一站出发。');
   return {room:data.room, results:data.results.map(checkpointTicket)};
 }
@@ -96,7 +96,7 @@ class World {
       const record = this.rewards.get(this.pairKey(loser, winner));
       return record?.winner === winner && this.now < record.expiresAt;
     };
-    if (index === 2 && this.results[1]?.reservation) this.sim.setTrainBonus(9);
+    if (RainLevels[index]?.firstTrainSeconds && index > 0 && this.results[index - 1]?.reservation) this.sim.setTrainBonus(9);
     this.claimSafeCats();
   }
 
@@ -409,6 +409,25 @@ class World {
             controls.set(2, {left: dir < 0, right: dir > 0});
           }
         }
+      }
+    }
+    // Assist on Stations 4-8 (gust bracing, Boss switch pull, shockwave hop & vulnerable strike).
+    if (game.gustState && (game.gustState.phase === 'warn' || game.gustState.phase === 'blow') && cat.mode !== 'brace') {
+      this.actAs(cat.id, 'brace');
+      return;
+    }
+    if (game.boss && game.boss.state !== 'defeated') {
+      const b = game.boss;
+      if ((b.hazards || []).some(hz => hz.kind === 'shock' && Math.abs(hz.x - cat.x) < 70 && Math.abs(hz.y - cat.y) < 35)) {
+        this.actAs(cat.id, 'jump');
+        return;
+      }
+      if (b.shield) {
+        const readySw = game.switches.find(sw => sw.kind === 'bossSwitch' && !(sw.cooldown > 0) && Math.abs(sw.x - cat.x) < 60 && Math.abs(sw.y - cat.y) < 38);
+        if (readySw) { this.actAs(cat.id, 'interact'); return; }
+      } else if (!cat.cooldown && Math.abs(b.x - cat.x) < 120 && Math.abs(b.y - cat.y) < 80) {
+        cat.face = Math.sign(b.x - cat.x) || 1;
+        this.actAs(cat.id, 'attack');
       }
     }
   }

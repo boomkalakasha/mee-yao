@@ -216,7 +216,7 @@ async function campaign(players) {
     for (const p of players) await walk(p,x);
     await all(w=>w.sim.exitCount===3,'all three at exit '+room);
     await keys(a,'KeyE');
-    await all(w=>room===2?w.completed:w.roomIndex===room+1,'room transition '+room);
+    await all(w=>room===7?w.completed:w.roomIndex===room+1,'room transition '+room);
   }
   await align(c,350,-1);
   await align(a,cats()[1].x+43,-1);
@@ -260,15 +260,16 @@ async function campaign(players) {
   await all(w=>w.sim.gates.bridge,'last bridge');
   await gatheredExit(1410,2);
   for (const p of players) {
+    assert.equal(p.state.world.roomIndex,3);
     assert.equal(p.state.world.results.length,3);
     assert.equal(p.state.world.sim.cats.length,3);
     assert(p.state.world.sim.chip.carrier>=0);
     assert.equal(p.state.world.sim.damage,players[0].state.world.sim.damage);
     assert.equal(p.state.world.sim.chip.carrier,players[0].state.world.sim.chip.carrier);
-    assert.match(await p.page.locator('#net-dlg-title').innerText(),/全线广播/);
+    assert.match(await p.page.locator('#net-title').innerText(),/冰桥高架/);
     assert.equal(await p.page.evaluate(()=>localStorage.getItem('mee-yao.save.v1')),p.offlineSave);
   }
-  mark('all three clients finish the original campaign; online session never writes the offline save');
+  mark('all three clients clear opening 3 stations into Station 4; online session never writes the offline save');
 }
 
 async function main(){
@@ -286,8 +287,8 @@ async function main(){
     await picture(c,'online-landscape-guest');
     await fullDuel(a,b,c,br,netGame.origin);
     await campaign(players);
-    await picture(a,'online-campaign-complete');
-    await a.page.locator('#net-close').click();
+    await picture(a,'online-station4-arrived');
+    if (await a.page.locator('#net-dialog').evaluate(d=>d.open)) await a.page.locator('#net-close').click();
     await a.page.locator('#net-back').click();await button(a,'确认离开').click();
     await until(()=>b.state.host===1 && !b.state.seats[0].occupied,'host transfers after explicit leave');
     assert.match(await a.page.locator('#start').innerText(),/继续行动/);

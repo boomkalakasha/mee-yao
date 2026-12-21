@@ -59,11 +59,17 @@ async function main(){
   await gatheredExit();await p.locator('[data-act="next"]').click();await enter();
   await press("Digit1");await press("KeyK");await press("Digit2");await press("KeyK");await press("Digit3");await press("KeyJ");
   await check(()=>window.__qaReadGame.gates.bridge);await mark("two allies and a single wave lock final bridge");
-  await gatheredExit();assert.match(await p.locator("#modal-title").innerText(),/全线广播/);
-  await p.screenshot({path:path.join(output,"ending.png"),timeout:15000});
-  await p.locator('[data-act="home"]').click();await p.locator("#tickets").click();
-  const tickets=await p.locator("#modal-content").innerText();assert(tickets.includes("1 次"));assert.equal(await p.locator(".record").count(),3);assert.deepEqual(errors,[]);
-  report("campaign-ui.json",{events,tickets,errors,entry:url()});
+  await gatheredExit();assert.match(await p.locator("#modal-title").innerText(),/站台通行票/);
+  await p.locator('[data-act="next"]').click();await enter();
+  assert.match(await p.locator("#room-name").textContent(),/冰桥高架/);
+  await mark("station 3 transitions into station 4 frost viaduct");
+  await p.reload();assert.match(await p.locator("#start").innerText(),/继续/);await p.locator("#start").click();
+  assert.match(await p.locator("#room-name").textContent(),/冰桥高架/);await enter();
+  await p.keyboard.press("Escape");await p.locator('[data-act="home"]').click();await p.locator("#tickets").click();
+  assert.equal(await p.locator(".record").count(),8);
+  await p.screenshot({path:path.join(output,"honor-8-stations.png"),timeout:15000});
+  assert.deepEqual(errors,[]);
+  report("campaign-ui.json",{events,errors,entry:url()});
  }catch(e){report("campaign-ui-failure.json",{events,errors,message:e.stack});throw e;}
  finally{await b.close();}
 }

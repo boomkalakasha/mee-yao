@@ -963,7 +963,20 @@ dialog .row span { line-height: 1.48; }
 }
 .honor-tab[aria-selected="true"] { background: var(--gold); color: var(--gold-ink); font-weight: 800; }
 .honor-sub { margin: 2px 0 8px !important; font-size: 12.5px !important; color: var(--text-soft); }
-.honor-records .record { margin: 7px 0; padding: 9px 12px; }
+.honor-records { display: grid; gap: 6px; margin: 4px 0; }
+.honor-records .record { margin: 0; padding: 7px 10px; }
+@media(min-width:621px) {
+  dialog:has(.honor-tabs) { width: min(860px, 95vw); }
+  .honor-records { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .honor-records .record { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; }
+  .honor-records .record-main { min-width: 0; }
+  .honor-records .record strong { display: block; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .honor-records .record small { display: block; font-size: 10.5px; line-height: 1.3; }
+  .honor-records .record .medal { margin-top: 3px; padding: 1px 6px; font-size: 10px; }
+  .honor-records .record button { flex: none; align-self: center; min-height: 28px; padding: 4px 10px; font-size: 11.5px; white-space: nowrap; }
+  .honor-list.is-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .honor-list.is-grid .honor-row { padding: 6px 9px; font-size: 11.5px; }
+}
 .honor-kpis {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1209,18 +1222,18 @@ body.in-gift-toss:not(.touch-on) #gift-toss:not([hidden]) { display: flex; flex-
   .station { min-width: 0; margin-right: auto; }
   .station h2 { font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .square { min-width: 36px; height: 36px; }
-  .brief .hint-pill, .brief .skip-pill, .brief .plan-pill, .brief .full-pill { padding: 0 8px; min-width: 36px; font-size: 11px; }
+  .brief .hint-pill, .brief .skip-pill, .brief .plan-pill, .brief .full-pill { flex: none; white-space: nowrap; padding: 0 8px; min-width: 36px; font-size: 11px; }
 
-  .stage-bubble { top: 6px; max-width: 96%; padding: 4px 8px; gap: 6px; font-size: 10.5px; line-height: 1.3; border-radius: 8px; }
+  .stage-bubble { top: 6px; left: 6px; right: 6px; transform: none; max-width: none; padding: 3px 8px; gap: 5px; font-size: 10px; line-height: 1.25; border-radius: 7px; flex-wrap: nowrap; }
   .stage-bubble:after { display: none; }
-  .sb-tag { font-size: 9.5px; padding: 1px 5px; }
-  .sb-text { display: inline; }
-  .sb-key { font-size: 10px; padding: 0 4px; margin: 0 1px; }
+  .sb-tag { font-size: 9px; padding: 1px 5px; }
+  .sb-text { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sb-key { font-size: 9.5px; padding: 0 3px; margin: 0 1px; }
   #tutorial-bar { bottom: 4px; left: 4px; right: 4px; gap: 2px; flex-wrap: nowrap; overflow: hidden; }
   #tutorial-bar span { font-size: 8.5px; padding: 2px 4px; white-space: nowrap; }
   #context { top: auto; bottom: 32px; left: 8px; max-width: 72%; padding: 3px 8px; font-size: 10.5px; }
   #stage:not(.has-tut) #context { bottom: 8px; }
-  #trainbar { top: 8px; right: 8px; padding: 3px 8px; font-size: 10.5px; }
+  #trainbar { top: 32px; right: 6px; padding: 2px 7px; font-size: 10px; }
 
   .deck { padding: 6px 0 4px; }
   .deck .catcard { min-width: 0; flex: 1; min-height: 46px; padding: 5px 5px; grid-template-columns: 1fr; }

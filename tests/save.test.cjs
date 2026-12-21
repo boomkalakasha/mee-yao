@@ -18,9 +18,9 @@ test("checkpoint replay, practice isolation, ending ticket, best times and impor
  s=boot(data);assert.equal(s.data.run.room,1);
  s.finish(0,result(20),true);assert.equal(s.data.run.room,1);assert.equal(s.data.records[0].wins,2);
  assert.equal(s.data.records[0].time,20);assert(s.data.records[0].clean);assert(s.data.records[0].saved);
- s.finish(1,result(40),false);s=boot(data);assert.equal(s.data.run.room,2);
- s.finish(2,result(48,0,0,true),false);s=boot(data);
- assert.equal(s.data.run,null);assert.equal(s.data.journeys,1);assert.equal(s.data.lastTicket.length,3);
+ for(let r=1;r<7;r++){s.finish(r,result(30+r,0,0,r===2),false);s=boot(data);assert.equal(s.data.run.room,r+1);}
+ s.finish(7,result(48,0,0,true),false);s=boot(data);
+ assert.equal(s.data.run,null);assert.equal(s.data.journeys,1);assert.equal(s.data.lastTicket.length,8);assert.equal(s.data.records.length,8);
  const raw=JSON.stringify(s.data);const dest=boot();assert(dest.import(raw));assert.equal(JSON.stringify(dest.data),raw);
  for(const malformed of ["null","garbage",JSON.stringify({...s.data,version:42}),JSON.stringify({...s.data,run:{room:2,results:[]}})]) {
   assert.throws(()=>dest.import(malformed));assert.equal(JSON.stringify(dest.data),raw);
@@ -61,6 +61,11 @@ test("portable entries and an explicitly imported solo copy never overwrite the 
  assert.equal(s.data.run.room,2);
  assert.equal(s.data.records[1].rescues,2);
  s.finish(2,result(17,0,1,true),false);
+ assert.equal(s.data.run.room,3);
+ assert.equal(s.data.records[2].firstTrain,true);
+ assert.equal(s.data.journeys,0);
+ for(let r=3;r<7;r++)s.finish(r,result(20+r),false);
+ s.finish(7,result(45,0,1,true),false);
  assert.equal(s.data.journeys,1);
  assert.equal(data.get(mainKey),original);
  const copy=data.get(s.COPY_KEY);
@@ -69,7 +74,9 @@ test("portable entries and an explicitly imported solo copy never overwrite the 
  assert.equal(s.inCopy,false);
  assert.equal(s.data.run.room,1);
  s.switchSolo();
+ assert.equal(s.data.lastTicket.length,8);
  assert.equal(s.data.lastTicket[2].firstTrain,true);
+ assert.equal(s.data.lastTicket[7].firstTrain,true);
  assert.equal(data.get(s.COPY_KEY),copy);
  s.switchSolo();
  assert.equal(s.data.run.room,1);
@@ -112,7 +119,7 @@ test("failed copy import cannot switch slots or discard a previous copy",()=>{
  assert.equal(data.get(s.COPY_KEY),before);
 });
 
-test("legacy v1 saves without leaderboard/sideRecords import cleanly with defaults",()=>{
+test("legacy v1 saves without leaderboard/sideRecords import cleanly and migrate 3-station clears to unlock Station 4",()=>{
  const legacy={version:1,unlocked:1,run:{room:1,results:[result(25,1,0)]},
   records:[{time:25,damage:1,rescues:0,firstTrain:false,wins:1,clean:false,saved:false},null,null],
   journeys:0,lastTicket:null,prefs:{volume:.5,mute:false,reduced:false,touch:false}};
@@ -120,13 +127,34 @@ test("legacy v1 saves without leaderboard/sideRecords import cleanly with defaul
  const s=boot(data);
  assert.equal(s.issue,'');
  assert.equal(s.data.run.room,1);
+ assert.equal(s.data.unlocked,1);
+ assert.equal(s.data.records.length,8);
  assert.equal(s.data.leaderboard.bestCampaignTime,null);
- assert.deepEqual([...s.data.leaderboard.bestCollectibles],[0,0,0]);
+ assert.equal(s.data.leaderboard.bestCollectibles.length,8);
+ assert.deepEqual([...s.data.leaderboard.bestCollectibles.slice(0,3)],[0,0,0]);
  assert.equal(s.data.sideRecords.giftToss,null);
  assert.throws(()=>s.import(JSON.stringify({...legacy,leaderboard:[]})));
+ // Completed legacy 3-station save auto-unlocks Station 4 (index 3) and preserves legacy ticket/records.
+ const legacyDone={version:1,unlocked:2,run:null,
+  records:[
+   {time:20,damage:0,rescues:0,firstTrain:false,wins:1,clean:true,saved:false},
+   {time:30,damage:1,rescues:0,firstTrain:false,wins:1,clean:false,saved:false},
+   {time:40,damage:0,rescues:1,firstTrain:true,wins:1,clean:true,saved:true}
+  ],
+  journeys:1,lastTicket:[result(20),result(30,1),result(40,0,1,true)],
+  prefs:{volume:.72,mute:false,reduced:true,touch:false}};
+ const m=boot(new Map([['mee-yao.save.v1',JSON.stringify(legacyDone)]]));
+ assert.equal(m.issue,'');
+ assert.equal(m.data.unlocked,3);
+ assert.equal(m.data.records.length,8);
+ assert.equal(m.data.records[2].firstTrain,true);
+ assert.equal(m.data.records[3],null);
+ assert.equal(m.data.lastTicket.length,3);
+ assert.equal(m.data.prefs.volume,0.72);
+ assert.equal(m.soloEntry().room,2);
 });
 
-test("finish aggregates trainLeft, stats, recentRuns, and recordGiftToss persists across reloads",()=>{
+test("finish aggregates trainLeft, stats, recentRuns across 8 stations, and recordGiftToss persists across reloads",()=>{
  const data=new Map();
  let s=boot(data);
  s.begin();
@@ -134,19 +162,20 @@ test("finish aggregates trainLeft, stats, recentRuns, and recordGiftToss persist
  s=boot(data);
  s.finish(1,{...result(33,1,0),reservation:true,stats:{falls:1,collectibles:1,collectiblesTotal:3}},false);
  s=boot(data);
- s.finish(2,{...result(40,0,2,true),trainLeft:18.5,stats:{relays:2,airRelays:2,maxRelayChain:3,maxLaunchSpeed:510,friendlyHits:1,falls:0,perfectBeats:4,collectibles:2,collectiblesTotal:2}},false);
+ for(let r=2;r<7;r++){s.finish(r,result(10,0,0,r===2),false);s=boot(data);}
+ s.finish(7,{...result(40,0,2,true),trainLeft:18.5,stats:{relays:2,airRelays:2,maxRelayChain:3,maxLaunchSpeed:510,friendlyHits:1,falls:0,perfectBeats:4,collectibles:2,collectiblesTotal:3}},false);
  s.recordGiftToss({score:1480,maxCombo:6,hits:11,accuracy:0.85,trainBonusHit:true,catUsed:[0,2]});
  s=boot(data);
- assert.equal(s.data.leaderboard.bestCampaignTime,94);
+ assert.equal(s.data.leaderboard.bestCampaignTime,144);
  assert.equal(s.data.leaderboard.bestTrainLeft,18.5);
- assert.equal(s.data.leaderboard.cleanClears,2);
+ assert.equal(s.data.leaderboard.cleanClears,7);
  assert.equal(s.data.leaderboard.zeroFallClears,2);
  assert.equal(s.data.leaderboard.maxRelayChain,3);
  assert.equal(s.data.leaderboard.totalAirRelays,3);
  assert.equal(s.data.leaderboard.maxLaunchSpeed,510);
  assert.equal(s.data.leaderboard.totalPerfectBeats,5);
  assert.equal(s.data.leaderboard.bestPerfectBeats,4);
- assert.deepEqual([...s.data.leaderboard.bestCollectibles],[2,1,2]);
+ assert.deepEqual([...s.data.leaderboard.bestCollectibles],[2,1,0,0,0,0,0,2]);
  assert.equal(s.data.leaderboard.perCat[0].relaysGiven,3);
  assert.equal(s.data.leaderboard.recentRuns.length,1);
  assert.equal(s.data.leaderboard.recentRuns[0].perfectBeats,5);

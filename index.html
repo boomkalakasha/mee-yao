@@ -987,7 +987,20 @@ dialog .row span { line-height: 1.48; }
 }
 .honor-tab[aria-selected="true"] { background: var(--gold); color: var(--gold-ink); font-weight: 800; }
 .honor-sub { margin: 2px 0 8px !important; font-size: 12.5px !important; color: var(--text-soft); }
-.honor-records .record { margin: 7px 0; padding: 9px 12px; }
+.honor-records { display: grid; gap: 6px; margin: 4px 0; }
+.honor-records .record { margin: 0; padding: 7px 10px; }
+@media(min-width:621px) {
+  dialog:has(.honor-tabs) { width: min(860px, 95vw); }
+  .honor-records { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .honor-records .record { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; }
+  .honor-records .record-main { min-width: 0; }
+  .honor-records .record strong { display: block; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .honor-records .record small { display: block; font-size: 10.5px; line-height: 1.3; }
+  .honor-records .record .medal { margin-top: 3px; padding: 1px 6px; font-size: 10px; }
+  .honor-records .record button { flex: none; align-self: center; min-height: 28px; padding: 4px 10px; font-size: 11.5px; white-space: nowrap; }
+  .honor-list.is-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .honor-list.is-grid .honor-row { padding: 6px 9px; font-size: 11.5px; }
+}
 .honor-kpis {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1233,18 +1246,18 @@ body.in-gift-toss:not(.touch-on) #gift-toss:not([hidden]) { display: flex; flex-
   .station { min-width: 0; margin-right: auto; }
   .station h2 { font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .square { min-width: 36px; height: 36px; }
-  .brief .hint-pill, .brief .skip-pill, .brief .plan-pill, .brief .full-pill { padding: 0 8px; min-width: 36px; font-size: 11px; }
+  .brief .hint-pill, .brief .skip-pill, .brief .plan-pill, .brief .full-pill { flex: none; white-space: nowrap; padding: 0 8px; min-width: 36px; font-size: 11px; }
 
-  .stage-bubble { top: 6px; max-width: 96%; padding: 4px 8px; gap: 6px; font-size: 10.5px; line-height: 1.3; border-radius: 8px; }
+  .stage-bubble { top: 6px; left: 6px; right: 6px; transform: none; max-width: none; padding: 3px 8px; gap: 5px; font-size: 10px; line-height: 1.25; border-radius: 7px; flex-wrap: nowrap; }
   .stage-bubble:after { display: none; }
-  .sb-tag { font-size: 9.5px; padding: 1px 5px; }
-  .sb-text { display: inline; }
-  .sb-key { font-size: 10px; padding: 0 4px; margin: 0 1px; }
+  .sb-tag { font-size: 9px; padding: 1px 5px; }
+  .sb-text { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sb-key { font-size: 9.5px; padding: 0 3px; margin: 0 1px; }
   #tutorial-bar { bottom: 4px; left: 4px; right: 4px; gap: 2px; flex-wrap: nowrap; overflow: hidden; }
   #tutorial-bar span { font-size: 8.5px; padding: 2px 4px; white-space: nowrap; }
   #context { top: auto; bottom: 32px; left: 8px; max-width: 72%; padding: 3px 8px; font-size: 10.5px; }
   #stage:not(.has-tut) #context { bottom: 8px; }
-  #trainbar { top: 8px; right: 8px; padding: 3px 8px; font-size: 10.5px; }
+  #trainbar { top: 32px; right: 6px; padding: 2px 7px; font-size: 10px; }
 
   .deck { padding: 6px 0 4px; }
   .deck .catcard { min-width: 0; flex: 1; min-height: 46px; padding: 5px 5px; grid-template-columns: 1fr; }
@@ -1963,6 +1976,10 @@ body.touch-on .net-keys { display: none; }
 #net-panel [data-clock] { font-variant-numeric: tabular-nums; }
 .net-finish-list { margin: 8px 0 12px; padding-left: 20px; color: var(--text-soft); font-size: 13.5px; }
 .net-finish-list li { margin: 4px 0; }
+@media(min-width:621px) {
+  .net-finish-list.is-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 24px; font-size: 12px; }
+  .net-finish-list.is-grid li { margin: 2px 0; }
+}
 
 /* PK Arcade Game Selector, BeatRush & Connect-4 */
 .net-game-grid {
@@ -2376,7 +2393,7 @@ body.touch-on .net-keys { display: none; }
 <section id="online" hidden aria-label="好友房间">
 <header class="radio-bar"><div><div class="net-station-row"><small id="net-station">雪夜私房</small><button id="net-copy-code" type="button" class="online-btn copy-chip" hidden aria-label="复制房间邀请码"><svg aria-hidden="true"><use href="#copyI"/></svg><span>复制邀请码</span></button></div><h2 id="net-title">雪夜联机候车台</h2></div><div class="net-tools"><span id="net-status" role="status" data-state="idle">等待连接</span><button id="net-full" type="button" class="online-btn full-pill" data-fullscreen-btn aria-pressed="false" aria-label="进入全屏">全屏</button><button id="net-back" type="button" class="online-btn">返回主菜单</button></div></header>
 <section id="net-lobby" class="radio-lobby">
-<div class="lobby-copy"><svg class="lobby-mark" aria-hidden="true"><use href="#rail"/></svg><h3>一起赶雪夜末班车</h3><p>各自认领一只猫，穿过三座落雪站台。站台途中随时开启三局两胜 1v1 对决。</p><ul class="lobby-steps"><li>建房生成 7 位邀请码，单人也可开房</li><li>空位 AI 可按 1–3 或点下方猫卡随时接管</li><li>游乐厅：电台抢拍王 / 重力四子棋 / 猜拳 / 五子棋</li></ul></div>
+<div class="lobby-copy"><svg class="lobby-mark" aria-hidden="true"><use href="#rail"/></svg><h3>一起赶雪夜末班车</h3><p>各自认领一只猫，穿过 8 座落雪站台与双 Boss 战。站台途中随时开启三局两胜 1v1 对决。</p><ul class="lobby-steps"><li>建房生成 7 位邀请码，单人也可开房</li><li>空位 AI 可按 1–3 或点下方猫卡随时接管</li><li>游乐厅：电台抢拍王 / 重力四子棋 / 猜拳 / 五子棋</li></ul></div>
 <div class="lobby-forms"><label id="net-origin-label" hidden>建房起点<select id="net-origin" aria-label="建房起点"></select></label><button id="net-create" class="online-btn net-primary">创建好友房</button><div id="net-join-form" role="group" aria-label="使用邀请码加入"><label for="net-code">朋友的邀请码</label><div><input id="net-code" maxlength="12" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="例如：AB12CD" aria-describedby="net-code-hint"><button id="net-join" class="online-btn" type="button">加入房间</button></div><small id="net-code-hint" class="field-hint">不区分大小写，可直接粘贴邀请码</small><p id="net-code-error" class="field-error" role="alert" hidden></p></div><button id="net-resume" class="online-btn" hidden>重新连回上次的座位</button><button type="button" id="net-import" class="online-btn" hidden>将联机检查点转入单人</button><div id="net-copy-confirm" hidden><p id="net-copy-summary"></p><div class="net-actions"><button type="button" class="online-btn" id="net-copy-cancel">取消</button><button type="button" class="online-btn net-primary" id="net-copy-accept">确认复制并进入单人</button></div></div></div></section>
 <p id="net-message" class="net-message" role="status" aria-live="polite" aria-atomic="true" hidden></p>
 <section id="net-room" hidden aria-label="联机站台">
@@ -2401,7 +2418,7 @@ body.touch-on .net-keys { display: none; }
 (() => {
   'use strict';
   const deck = (x, y, w, kind = 'stone', gate, surface) => ({ x, y, w, h: kind === 'net' ? 10 : 20, kind, gate, ...(surface ? { surface } : {}) });
-  const plate = (id, x, y, w, label, auxiliary = false) => ({ id, x, y, w, label, auxiliary });
+  const plate = (id, x, y, w, label, auxiliary = false, opens, group) => ({ id, x, y, w, label, auxiliary, ...(opens ? { opens } : {}), ...(group ? { group } : {}) });
   const ladder = (x, y, topX, topY, gate) => ({ x, y, topX, topY, gate });
   const pad = (id, x, y, w = 38) => ({ id, x, y, w });
   const gift = (id, x, y, label) => ({ id, x, y, label });
@@ -2485,6 +2502,200 @@ body.touch-on .net-keys { display: none; }
       hazards:[{type:'scanner',x:1182,y:392,w:72,travel:46,period:4.2}],
       exit:{x:1283,y:392,w:222},firstTrainSeconds:65,
       signs:[{x:327,y:322,text:'左侧锁扣'},{x:705,y:308,text:'声浪接力位'},{x:1057,y:323,text:'右侧锁扣'},{x:1370,y:309,text:'圣诞猫条 · 末班车'},{x:1220,y:474,text:'↓ 检修缺口'}]
+    },
+    {
+      id:'viaduct',title:'冰桥高架',snowTitle:'冰桥高架 · 风雪调车场',snowEn:'FROST VIADUCT',stationName:'冰桥高架',width:2120,height:540,wind:-0.34,
+      initialGates:{gate1:false,bridge:false},
+      objective:'先拉高架闸门放通前桥，再由 Bailey 滑穿低槽开总闸，闯过扫描闸登车。',
+      hint:'借左台弹簧礼盒跃上高架冰檐拉闸开前桥；到调车中继桩后走下低槽，让 Bailey 连按 J 滑穿铁栅拉总闸。',
+      walkthrough:[
+        {id:'gate1',text:'在左台弹簧礼盒按 空格 跃上高架冰檐，任意猫按 E 拉开高架闸门'},
+        {id:'checkpoint',text:'通过前桥踩亮调车中继桩，随后走入右侧低槽冰道'},
+        {id:'lever',text:'换 Bailey 在铁栅前按住 → 按 J 滑铲穿过，到冰桥总闸旁按 E 锁定上层桥'},
+        {id:'exit',text:'乘检修梯上桥，避开巡逻扫描闸，全员带芯片到右侧出口按 E'}
+      ],
+      spawns:[[160,412,1],[110,412,1],[215,412,1]],
+      platforms:[
+        deck(0,412,520,'stone',undefined,'ice'),
+        deck(555,305,195,'ledge',undefined,'ice'),
+        deck(505,504,220,'net'),
+        deck(520,412,190,'bridge','gate1'),
+        deck(710,412,340),
+        deck(1050,468,560,'tunnel',undefined,'ice'),
+        deck(1050,392,560,'bridge','bridge'),
+        deck(1610,392,510)
+      ],
+      walls:[{x:1230,y:290,w:96,h:158,kind:'grille',blockGate:'bridge'}],
+      switches:[
+        {id:'viaduct1',x:650,y:305,label:'高架闸门',opens:'gate1',onlyCat:-1},
+        {id:'viaduct2',x:1470,y:468,label:'冰桥总闸',opens:'bridge',onlyCat:1}
+      ],
+      checkpoints:[{id:'v-cp1',x:930,y:412,label:'调车中继桩'}],
+      ladders:[
+        ladder(530,504,490,412),
+        ladder(700,504,730,412),
+        ladder(1080,468,1020,412),
+        ladder(1545,468,1550,392,'bridge')
+      ],
+      giftPads:[pad('v-pad1',475,412,38),pad('v-pad2',735,412,38),pad('v-pad3',1665,392,38)],
+      collectibles:[gift('v-gift1',645,255,'冰檐星徽'),gift('v-gift2',1278,435,'槽道暖铃'),gift('v-gift3',1780,295,'调车雪灯')],
+      crates:[],plates:[],hazards:[{type:'scanner',x:1715,y:392,w:74,travel:90,period:4.0}],
+      exit:{x:1890,y:392,w:210},
+      signs:[{x:650,y:245,text:'高架闸门'},{x:930,y:345,text:'中继检查桩'},{x:1278,y:412,text:'低槽滑铲'},{x:1995,y:316,text:'圣诞猫条 · 出口'}]
+    },
+    {
+      id:'depotboss',title:'铁匣车库 · 机甲',snowTitle:'【Boss】铁匣车库 · 蒸汽机甲',snowEn:'STEAM MECH DEPOT',stationName:'铁匣车库',width:1860,height:540,wind:-0.26,
+      bossSpec:{kind:'mech',name:'铁匣蒸汽检票机甲',x:960,y:412,w:108,h:112,maxHp:3,minX:600,maxX:1260},
+      objective:'击败铁匣蒸汽检票机甲！拉动两侧蒸汽泄压阀破盾，或用接力飞猫直接撞破核心。',
+      hint:'跳跃躲开地面震波，或按 E 钻入地下检修道躲避低空光束；跃上左右高台拉阀破盾后按 J 攻击，也可接力飞撞机甲直扣一核。',
+      walkthrough:[
+        {id:'dodge',text:'观察机甲预警：低空光束可跳上高台或借检修梯躲入地下道，地面震波及时按 空格 跃过'},
+        {id:'boss',text:'趁护盾开启时上左右高台按 E 拉动蒸汽泄压阀，或直接用 J/K 接力飞猫撞破机甲核心（共 3 核）'},
+        {id:'exit',text:'击破机甲后胜利桥自动放下，带三只猫与芯片前往右侧出口按 E 领取圣诞猫条'}
+      ],
+      spawns:[[230,412,1],[170,412,1],[290,412,1]],
+      platforms:[
+        deck(0,412,1460),
+        deck(360,305,220,'ledge'),
+        deck(1080,305,220,'ledge'),
+        deck(740,302,180,'ledge',undefined,'ice'),
+        deck(480,496,680,'tunnel'),
+        deck(1460,412,400,'bridge','bridge')
+      ],
+      switches:[
+        {id:'ventL',x:470,y:305,label:'左蒸汽泄压阀',kind:'bossSwitch',side:'left',onlyCat:-1},
+        {id:'ventR',x:1190,y:305,label:'右蒸汽泄压阀',kind:'bossSwitch',side:'right',onlyCat:-1}
+      ],
+      ladders:[ladder(510,496,510,412),ladder(1130,496,1130,412)],
+      giftPads:[pad('m-padL',310,412,38),pad('m-padC',705,412,38),pad('m-padR',1350,412,38)],
+      collectibles:[gift('m-gift1',830,268,'机甲齿轮礼'),gift('m-gift2',820,464,'检修暗盒')],
+      crates:[],plates:[],hazards:[],
+      exit:{x:1620,y:412,w:220},
+      signs:[{x:470,y:248,text:'左泄压阀'},{x:1190,y:248,text:'右泄压阀'},{x:820,y:446,text:'地下检修道'},{x:1730,y:334,text:'胜利出口'}]
+    },
+    {
+      id:'clocktower',title:'钟楼升降廊',snowTitle:'钟楼升降廊 · 冰晶回廊',snowEn:'CLOCKTOWER CORRIDOR',stationName:'钟楼升降廊',width:2260,height:540,wind:-0.28,
+      initialGates:{gate1:false,bridge:false},
+      objective:'乘雪夜缆车与垂直电梯拉下钟摆锁扣，再同时踩下左右双钟铃板开启终桥。',
+      hint:'乘水平缆车进入中庭点亮检查桩，搭垂直电梯到上层阳台按 E 开锁门；后段用两只猫分别跃上左右高台同时踩住双钟铃板。',
+      walkthrough:[
+        {id:'gate1',text:'搭乘水平缆车到达中庭，再乘垂直电梯登上阳台按 E 拉开钟摆锁扣'},
+        {id:'checkpoint',text:'确认钟楼中庭桩已点亮，穿过打开的电闸门进入冰晶回廊'},
+        {id:'twin',text:'分别让两只猫借弹簧礼盒跃上左右高台，同时踩住双钟铃板锁定终桥'},
+        {id:'exit',text:'三只猫带齐录音芯片到达右侧出口按 E 领猫条'}
+      ],
+      spawns:[[160,420,1],[105,420,1],[215,420,1]],
+      platforms:[
+        deck(0,420,400),
+        deck(400,506,400,'net'),
+        deck(790,420,330),
+        deck(720,265,210,'ledge'),
+        deck(1120,420,740,'stone',undefined,'ice'),
+        deck(1320,315,185,'ledge'),
+        deck(1660,315,185,'ledge'),
+        deck(1860,420,150,'bridge','bridge'),
+        deck(2010,420,250)
+      ],
+      movers:[
+        {id:'lift1',x:430,y:420,w:120,dx:220,dy:0,period:5.5,phase:0},
+        {id:'lift2',x:940,y:400,w:110,dx:0,dy:-135,period:5.0,phase:0.25}
+      ],
+      walls:[{x:1110,y:270,w:28,h:150,kind:'gateWall',blockGate:'gate1'}],
+      switches:[{id:'clock1',x:785,y:265,label:'钟摆锁扣',opens:'gate1',onlyCat:-1}],
+      checkpoints:[{id:'c-cp1',x:950,y:420,label:'钟楼中庭桩'}],
+      plates:[
+        plate('c-plL',1350,315,130,'左钟铃板',false,'bridge','twin'),
+        plate('c-plR',1690,315,130,'右钟铃板',false,'bridge','twin')
+      ],
+      ladders:[ladder(425,506,385,420),ladder(770,506,810,420)],
+      giftPads:[pad('c-pad1',1300,420,38),pad('c-pad2',1820,420,38)],
+      collectibles:[gift('c-gift1',585,340,'缆车雪星'),gift('c-gift2',825,225,'钟摆金铃'),gift('c-gift3',1580,240,'冰晶吊坠'),gift('c-gift4',1935,360,'廊桥礼盒')],
+      crates:[],hazards:[{type:'scanner',x:1270,y:420,w:72,travel:95,period:4.2}],
+      exit:{x:2030,y:420,w:210},
+      signs:[{x:785,y:215,text:'钟摆锁扣'},{x:950,y:355,text:'中庭检查桩'},{x:1415,y:260,text:'左钟铃板'},{x:1755,y:260,text:'右钟铃板'},{x:2135,y:342,text:'圣诞猫条 · 出口'}]
+    },
+    {
+      id:'signalridge',title:'寒星信号塔',snowTitle:'寒星信号塔 · 冰岚天桥',snowEn:'FROST SIGNAL RIDGE',stationName:'寒星信号塔',width:2340,height:540,wind:-0.45,
+      initialGates:{gate1:false,bridge:false},
+      gusts:{period:7.5,warnStart:0.52,activeStart:0.68,activeEnd:0.90,force:-420},
+      objective:'顶着暴风雪乘缆车过桥，开风挡信号闸，再推箱压板或上高檐开启终桥。',
+      hint:'狂风预警时按 K 进入接招稳姿即可顶风站稳！低槽由 Bailey 滑穿铁栅开风挡闸；后段推冰箱压住配重锁扣，或跃上高檐拉直通闸。',
+      walkthrough:[
+        {id:'gate1',text:'狂风来袭前按 K 稳住身位；乘缆车到信号中继桩后走入低槽，Bailey 滑铲拉风挡信号闸'},
+        {id:'checkpoint',text:'穿过打开的门墙踏上冰岚天桥，留意两道错相巡逻扫描闸'},
+        {id:'bridge',text:'在冰面推动配重箱压住锁扣（或借弹簧礼盒跃上高空直通闸）解锁终桥'},
+        {id:'exit',text:'芯片擦过加时检票线可为终局末班车争取 +9 秒；全员到右侧出口按 E'}
+      ],
+      spawns:[[150,404,1],[95,404,1],[210,404,1]],
+      platforms:[
+        deck(0,404,460),
+        deck(450,502,410,'net'),
+        deck(850,404,420),
+        deck(890,496,480,'tunnel'),
+        deck(1270,404,610,'stone',undefined,'ice'),
+        deck(1500,298,165,'ledge'),
+        deck(1880,404,150,'bridge','bridge'),
+        deck(2030,404,310)
+      ],
+      movers:[{id:'ridgeLift',x:480,y:404,w:125,dx:210,dy:0,period:6.0,phase:0}],
+      walls:[
+        {x:1080,y:318,w:94,h:158,kind:'grille',blockGate:'gate1'},
+        {x:1260,y:254,w:28,h:150,kind:'gateWall',blockGate:'gate1'}
+      ],
+      switches:[
+        {id:'ridge1',x:1295,y:496,label:'风挡信号闸',opens:'gate1',onlyCat:1},
+        {id:'ridgeAlt',x:1580,y:298,label:'高空直通闸',opens:'bridge',onlyCat:-1}
+      ],
+      checkpoints:[{id:'s-cp1',x:960,y:404,label:'信号中继桩'}],
+      plates:[plate('s-crate',1735,404,125,'配重锁扣',true,'bridge')],
+      ladders:[
+        ladder(475,502,435,404),
+        ladder(830,502,870,404),
+        ladder(920,496,920,404),
+        ladder(1335,496,1345,404,'gate1')
+      ],
+      giftPads:[pad('s-pad1',1465,404,38)],
+      collectibles:[gift('s-gift1',640,310,'冰岚信号盒'),gift('s-gift2',1130,462,'低槽风铃'),gift('s-gift3',1580,250,'高空星灯'),gift('s-gift4',1955,325,'检票前礼')],
+      crates:[{x:1365,y:404,w:36,h:32,minX:1300,maxX:1840}],
+      hazards:[
+        {type:'scanner',x:1410,y:404,w:72,travel:78,period:4.0},
+        {type:'scanner',x:1660,y:404,w:72,travel:78,period:4.8}
+      ],
+      reservation:{x:2055,y:404},
+      exit:{x:2110,y:404,w:210},
+      signs:[{x:960,y:340,text:'信号中继桩'},{x:1127,y:436,text:'低槽风挡闸'},{x:1580,y:240,text:'高空直通闸'},{x:2055,y:322,text:'加时检票线'},{x:2215,y:326,text:'圣诞猫条 · 出口'}]
+    },
+    {
+      id:'finalboss',title:'零点总站 · 除雪巨兽',snowTitle:'【终极Boss】霜岚除雪巨兽 · 零点总站',snowEn:'FROST PLOW FINALE',stationName:'零点总站',width:2080,height:540,wind:-0.48,
+      bossSpec:{kind:'plow',name:'霜岚除雪巨兽',x:1120,y:412,w:136,h:118,maxHp:4,minX:520,maxX:1380},
+      gusts:{period:9.0,warnStart:0.62,activeStart:0.76,activeEnd:0.94,force:-340,bossPhaseMin:3},
+      firstTrainSeconds:150,
+      objective:'击败 4 核霜岚除雪巨兽！利用制动阀与接力飞猫破核，并在末班车离站前全员登车。',
+      hint:'巨兽冲锋撞边会过热破盾！也可以上左右栈道按 E 拉紧急制动阀强制破盾，或用接力飞猫直撞巨兽。第 3 阶段狂风吹起时按 K 稳住！',
+      walkthrough:[
+        {id:'dodge',text:'预警亮光后迅速跳上栈道避开冲锋，地面红圈为落雪冰雷预告，狂风阶段按 K 稳姿'},
+        {id:'boss',text:'等待冲锋撞边过热、拉动左右紧急制动阀破盾后按 J 进攻，或直接接力飞猫撞破 4 颗核心'},
+        {id:'exit',text:'巨兽瘫痪后终局桥放下，带齐三只猫与芯片登上右侧雪夜末班车按 E 领终极猫条'}
+      ],
+      spawns:[[230,412,1],[170,412,1],[290,412,1]],
+      platforms:[
+        deck(0,412,1620),
+        deck(310,302,230,'ledge'),
+        deck(760,304,220,'ledge',undefined,'ice'),
+        deck(1220,302,230,'ledge'),
+        deck(1620,412,160,'bridge','bridge'),
+        deck(1780,412,300)
+      ],
+      switches:[
+        {id:'brakeL',x:425,y:302,label:'左紧急制动阀',kind:'bossSwitch',side:'left',onlyCat:-1},
+        {id:'brakeR',x:1335,y:302,label:'右紧急制动阀',kind:'bossSwitch',side:'right',onlyCat:-1}
+      ],
+      ladders:[],
+      giftPads:[pad('f-padL',260,412,38),pad('f-padC',870,412,38),pad('f-padR',1500,412,38)],
+      collectibles:[gift('f-gift1',425,255,'左栈道金礼'),gift('f-gift2',870,256,'零点冰心礼'),gift('f-gift3',1335,255,'右栈道金礼')],
+      crates:[],plates:[],hazards:[],
+      exit:{x:1825,y:412,w:235},
+      signs:[{x:425,y:245,text:'左制动阀'},{x:1335,y:245,text:'右制动阀'},{x:1940,y:326,text:'雪夜末班车 · 终点'}]
     }
   ];
 })();
@@ -2523,14 +2734,51 @@ body.touch-on .net-keys { display: none; }
     }
     setTrainBonus(seconds) {
       this.trainBonus=clamp(Number(seconds)||0,0,12);
-      if(this.roomIndex===2) this.trainLeft=Math.max(0,this.level.firstTrainSeconds+this.trainBonus-this.time);
+      if(this.level.firstTrainSeconds) this.trainLeft=Math.max(0,this.level.firstTrainSeconds+this.trainBonus-this.time);
+    }
+    _rebuildPlatforms() {
+      const base=this.level.platforms.filter(p=>!p.gate||this.gates[p.gate]);
+      this.platforms=this.movers&&this.movers.length?base.concat(this.movers):base;
+    }
+    _walls() {
+      if(Array.isArray(this.level.walls))return this.level.walls;
+      return this.level.wall?[this.level.wall]:[];
+    }
+    _makeBoss(spec) {
+      if(!spec)return null;
+      return {
+        kind:spec.kind,name:spec.name,x:spec.x,y:spec.y,w:spec.w||110,h:spec.h||110,
+        face:-1,vx:0,hp:spec.maxHp||3,maxHp:spec.maxHp||3,phase:1,
+        state:'patrol',stateTime:0,attackKind:'',attackCount:0,
+        shield:true,invuln:0,ventSide:'left',minX:spec.minX||520,maxX:spec.maxX||1320,
+        hazards:[]
+      };
+    }
+    _restoreAtCheckpoint(lost) {
+      const cp=this.checkpoints.find(c=>c.id===this.checkpointId);
+      const keepGates={...this.gates};
+      this.reset(false);
+      if(cp){
+        this.checkpointId=cp.id;
+        for(const k of Object.keys(keepGates))if(keepGates[k]&&k!=='bridge')this.gates[k]=true;
+        this._rebuildPlatforms();
+        this.checkpoints.forEach(item=>{item.active=item.id===cp.id;});
+        this.cats.forEach((cat,id)=>{
+          const ox=clamp(cp.x+(id-1)*38,24,this.level.width-24);
+          Object.assign(cat,{x:ox,y:cp.y,safe:{x:cp.x,y:cp.y},vx:0,vy:0,grounded:true,hp:3,mode:id===this.active?'wait':'follow'});
+        });
+        this.chip={carrier:0,x:this.cats[0].x,y:this.cats[0].y-26,vx:0,vy:0,tossed:false,thrower:-1,throwLock:0,ownerSafe:{x:cp.x,y:cp.y}};
+      }
+      this.onEvent('wipe',{damage:lost,checkpoint:this.checkpointId||''});
+      this._note(cp?'全队休整，已回到「'+cp.label+'」。':'全队休整，已返回入房检查点。');
     }
     reset(announce=true) {
       const l=this.level;
       this.active=this.roomIndex===2?2:0;
       this.time=0;this.damage=0;this.rescues=0;this.cleared=false;
-      this.effects=[];this.gates={bridge:false};
-      this.platforms=l.platforms.filter(p=>!p.gate);
+      this.effects=[];this.gates={bridge:false,...(l.initialGates||{})};
+      this.movers=copyList(l.movers).map(m=>({...m,originX:m.x,originY:m.y,h:m.h||18,vx:0,vy:0,kind:'mover'}));
+      this._rebuildPlatforms();
       this.cats=l.spawns.map(([x,y,face],id)=>({
         id,name:TITLES[id],x,y,face,vx:0,vy:0,hp:3,mode:(this.roomIndex<=0&&id===2)||this.roomIndex===2?'wait':'follow',
         grounded:true,state:'idle',invuln:0,attackTime:0,charge:0,charging:false,cooldown:0,
@@ -2540,13 +2788,19 @@ body.touch-on .net-keys { display: none; }
       this.chip={carrier:0,x:this.cats[0].x,y:this.cats[0].y,vx:0,vy:0,tossed:false,thrower:-1,throwLock:0,ownerSafe:{...this.cats[0].safe}};
       this.crates=copyList(l.crates).map(v=>({...v,vx:0,home:v.x}));
       this.plates=copyList(l.plates).map(v=>({...v,pressed:false}));
-      this.switches=copyList(l.switches).map(v=>({...v,on:false}));
+      this.switches=copyList(l.switches).map(v=>({...v,on:false,cooldown:0}));
+      this.checkpoints=copyList(l.checkpoints).map(v=>({...v,active:false}));
+      this.checkpointId='';
+      this.boss=this._makeBoss(l.bossSpec);
+      this.gustState=l.gusts?{phase:'calm',force:0,ratio:0}:null;
       this.hazards=copyList(l.hazards).map(v=>({...v,origin:v.x,active:false,phase:0}));
       this.giftPads=copyList(l.giftPads).map(g=>({...g,bounceAnim:0}));
       this.collectibles=copyList(l.collectibles).map(item=>({...item,taken:false}));
       this.stats=makeStats(this.collectibles.length);
       this.banter=null;this._banterOnce=new Set();this._held={};
-      this.exitCount=0;this.firstTrain=this.roomIndex===2;this.trainLeft=this.roomIndex===2?l.firstTrainSeconds+this.trainBonus:0;
+      this.exitCount=0;
+      this.firstTrain=Boolean(l.firstTrainSeconds);
+      this.trainLeft=l.firstTrainSeconds?l.firstTrainSeconds+this.trainBonus:0;
       this.reservation=false;this.route='';this.lastHint=-20;this.holdLock=0;this.reviveTarget=-1;
       this.goalText=l.objective;this.prompt='';this.trajectory=[];this.risk=[];this.previous={};this.failTime=0;
       this.tutorialStep=0;this.tutFlags={moved:false,jumped:false,switchedBoss:false,bracedBoss:false};
@@ -2554,7 +2808,12 @@ body.touch-on .net-keys { display: none; }
         const lines=[
           [1,'风雪把墨镜都吹起雾了，Goldie 借一爪？','open0'],
           [1,'暖灯真亮堂，低槽或者雨棚我来探路！','open1'],
-          [2,'踩准第二拍，送两位同时上踏板！','open2']
+          [2,'踩准第二拍，送两位同时上踏板！','open2'],
+          [0,'冰桥太滑啦，先去拉高架闸门吧！','open3'],
+          [2,'蒸汽机甲挡路！拉泄压阀或者直接接力撞它！','open4'],
+          [1,'缆车启动，钟楼的双钟铃板交给我们！','open5'],
+          [0,'风好大！听见预警就按 K 接招稳住！','open6'],
+          [2,'最终战！除雪巨兽冲完会过热，趁机冲上末班车！','open7']
         ];
         const entry=lines[this.roomIndex];
         if(entry)this._say(entry[0],entry[1],0,entry[2],3.0,false);
@@ -2665,8 +2924,13 @@ body.touch-on .net-keys { display: none; }
       return this.platforms.find(p=>x>=p.x-2&&x<=p.x+p.w+2&&Math.abs(y-p.y)<=tolerance);
     }
     _stair(c){return this.level.ladders.find(l=>(!l.gate||this.gates[l.gate])&&Math.abs(c.x-l.x)<53&&Math.abs(c.y-l.y)<25);}
+    _stairDown(c){return this.level.ladders.find(l=>(!l.gate||this.gates[l.gate])&&l.topY<l.y-30&&Math.abs(c.x-l.topX)<42&&Math.abs(c.y-l.topY)<25&&this._floor(l.x,l.y)?.kind!=='net');}
     _ladder(c,l) {
       Object.assign(c,{x:l.topX,y:l.topY,vx:0,vy:0,grounded:true,hang:null,flight:0,slide:0,dash:0,stun:0,coyote:.1,relayChain:0});
+      c.safe={x:c.x,y:c.y};this._fx('land',c.x,c.y,c.id);this._sfx('jump');
+    }
+    _ladderDown(c,l) {
+      Object.assign(c,{x:l.x,y:l.y,vx:0,vy:0,grounded:true,hang:null,flight:0,slide:0,dash:0,stun:0,coyote:.1,relayChain:0});
       c.safe={x:c.x,y:c.y};this._fx('land',c.x,c.y,c.id);this._sfx('jump');
     }
     _climb(c) {
@@ -2709,10 +2973,31 @@ body.touch-on .net-keys { display: none; }
         this._fx('rescue',c.x,c.y-20,c.id,c.face);this._sfx('grab');this._note('Bailey 抓住 '+catchCat.name+'，把它拉上了平台。');return true;
       }
       const lever=this.switches.find(s=>near(c,s,61,38));
-      if(lever&&!this.gates.bridge){
-        if(c.id!==1){this._note('拉环藏在护罩里，换 Bailey 操作。');return false;}
-        lever.on=true;this.route=lever.id;
-        this._open(lever.id==='canopy'?'雨棚捷径已开启，检修梯与连接桥已锁定。':'维修手闸已打开，靠近梯子按 E 回到上层。');return true;
+      if(lever&&lever.kind==='bossSwitch'){
+        if(this.boss&&this.boss.state!=='defeated'){
+          if((lever.cooldown||0)>0){this._note('阀门正在泄压冷却中…');return false;}
+          lever.on=true;lever.cooldown=8.0;
+          this.boss.shield=false;this.boss.state='vulnerable';this.boss.stateTime=0;this.boss.vx=0;this.boss.hazards=[];
+          this.boss.ventSide=lever.side==='left'?'right':'left';
+          this._fx('airRelay',this.boss.x,this.boss.y-50,-1,1,.65);this._sfx('bossBreak');
+          this._note(lever.label+'启动！'+this.boss.name+' 护盾已破，快攻击核心！');
+          return true;
+        }
+        return false;
+      }
+      if(lever){
+        const gateName=lever.opens||'bridge';
+        if(!this.gates[gateName]){
+          const req=lever.onlyCat===undefined?1:lever.onlyCat;
+          if(req!==-1&&c.id!==req){this._note('拉环藏在护罩里，换 '+TITLES[req]+' 操作。');return false;}
+          lever.on=true;this.route=lever.id;
+          if(gateName==='bridge'){
+            this._open(lever.id==='canopy'?'雨棚捷径已开启，检修梯与连接桥已锁定。':lever.label+'已打开，前方通路已锁定。');
+          }else{
+            this._openGate(gateName,lever.label+'已打开！前方通道解锁。');
+          }
+          return true;
+        }
       }
       if(this._onExit(c)){
         if(!this.gates.bridge){this._note('先解除本房的门锁。');return false;}
@@ -2724,8 +3009,8 @@ body.touch-on .net-keys { display: none; }
         this.cleared=true;this._syncTutorial();this._sfx('celebrate');
         this.onEvent('clear',{
           time:this.time,damage:this.damage,rescues:this.rescues,
-          firstTrain:this.roomIndex===2&&this.firstTrain,
-          trainLeft:this.roomIndex===2?this.trainLeft:0,
+          firstTrain:Boolean(this.level.firstTrainSeconds)&&this.firstTrain,
+          trainLeft:this.level.firstTrainSeconds?this.trainLeft:0,
           route:this.route,reservation:this.reservation,tutorial:this.isTutorial,
           stats:cloneStats(this.stats)
         });
@@ -2741,6 +3026,8 @@ body.touch-on .net-keys { display: none; }
           this._note('芯片已交给 '+other.name+'。');this.holdLock=.28;return true;
         }
         if(c.grounded){
+          const ladderDown=this._stairDown(c);
+          if(ladderDown&&!this.gates.bridge){this._ladderDown(c,ladderDown);this.holdLock=.24;return true;}
           const h=heldArg&&typeof heldArg==='object'?heldArg:this._held;
           const movingDir=h?.right?1:h?.left?-1:(Math.abs(c.vx)>25?Math.sign(c.vx):0);
           if(movingDir!==0){
@@ -2754,13 +3041,152 @@ body.touch-on .net-keys { display: none; }
           }
         }
       }
+      const ladderDown=this._stairDown(c);
+      if(ladderDown&&c.grounded&&!this.gates.bridge){this._ladderDown(c,ladderDown);this.holdLock=.24;return true;}
       return false;
+    }
+    _openGate(name,text) {
+      if(this.gates[name])return;
+      this.gates[name]=true;this._rebuildPlatforms();
+      this._fx('gate',this.cats[this.active]?.x||400,(this.cats[this.active]?.y||400)-20,-1,1,.65);
+      this._sfx('gate');this._note(text);this._hud();
     }
     _open(text) {
       if(this.gates.bridge)return;
-      this.gates.bridge=true;this.platforms=this.level.platforms.filter(p=>!p.gate||this.gates[p.gate]);
+      this.gates.bridge=true;this._rebuildPlatforms();
       for(const o of this.cats)if(!o.parked&&o.hp>0){o.mode='follow';o.explicitFollow=true;}
       this._fx('gate',this.level.exit.x,this.level.exit.y,-1,1,.75);this._sfx('gate');this._note(text);this._hud();
+    }
+    _hitBoss(sourceCat,viaRelay=false) {
+      const b=this.boss;
+      if(!b||b.state==='defeated'||b.invuln>0)return false;
+      if(!viaRelay&&b.shield){
+        this._note(b.name+' 护盾开启中！拉闸破盾或用接力飞猫直撞！');
+        this._sfx('hit');
+        return false;
+      }
+      b.hp=Math.max(0,b.hp-1);
+      b.invuln=1.1;b.hazards=[];b.vx=0;
+      if(viaRelay){
+        this._sfx('bossBreak');
+        this._fx('airRelay',b.x,b.y-b.h*.5,sourceCat.id,Math.sign(b.x-sourceCat.x)||1,.75);
+        const dir=Math.sign(sourceCat.x-b.x)||-1;
+        Object.assign(sourceCat,{vx:dir*220,vy:-340,flight:0,invuln:1.2,grounded:false,relayChain:0});
+      }else{
+        this._sfx('bossHit');
+        this._fx('hit',b.x,b.y-b.h*.5,sourceCat.id,sourceCat.face,.55);
+      }
+      if(b.hp<=0){
+        b.state='defeated';b.shield=false;b.stateTime=0;
+        this._sfx('bossDefeat');
+        this._fx('treat',b.x,b.y-b.h*.5,-1,1,1.3);
+        this._open(b.name+' 已被击破！胜利桥放下，带全员登车！');
+      }else{
+        b.phase=b.maxHp-b.hp+1;
+        b.state='hurt';b.stateTime=0;
+        b.shield=false;
+        b.ventSide=b.ventSide==='left'?'right':'left';
+        this._note('漂亮击中！'+b.name+' 剩余 '+b.hp+'/'+b.maxHp+' 核（进入第 '+b.phase+' 阶段）');
+      }
+      return true;
+    }
+    _tickBoss(dt) {
+      const b=this.boss;
+      if(!b||b.state==='defeated')return;
+      if(b.invuln>0)b.invuln=Math.max(0,b.invuln-dt);
+      b.stateTime+=dt;
+      const aliveCats=this.cats.filter(c=>!c.parked&&c.hp>0);
+      const focus=aliveCats.length?aliveCats.reduce((best,c)=>Math.abs(c.x-b.x)<Math.abs(best.x-b.x)?c:best):this.cats[0];
+      if(b.state==='hurt'){
+        if(b.stateTime>=0.9){b.state='patrol';b.stateTime=0;b.shield=true;b.attackCount=0;}
+      }else if(b.state==='vulnerable'){
+        b.shield=false;b.vx=0;
+        if(b.stateTime>=6.0){b.state='patrol';b.stateTime=0;b.shield=true;b.attackCount=0;this._note(b.name+' 重新升起护盾！');}
+      }else if(b.state==='patrol'){
+        const dir=focus?(Math.sign(focus.x-b.x)||b.face):b.face;
+        b.face=dir;
+        const spd=(b.kind==='plow'?105:72)+(b.phase-1)*18;
+        if(focus&&Math.abs(focus.x-b.x)>95)b.vx=dir*spd;
+        else b.vx=0;
+        b.x=clamp(b.x+b.vx*dt,b.minX,b.maxX);
+        if(b.stateTime>=1.6){
+          b.vx=0;b.stateTime=0;
+          if(b.attackCount>=2){
+            b.state='vulnerable';b.shield=false;b.attackCount=0;
+            this._note(b.name+' 核心过热暴露！快按 J 进攻或接力飞撞！');
+          }else{
+            if(b.kind==='mech'){
+              b.attackKind=(b.attackCount%2===0)?'beam':'shock';
+            }else{
+              if(b.phase===1)b.attackKind='charge';
+              else if(b.phase===2)b.attackKind=(b.attackCount%2===0)?'charge':'bombs';
+              else b.attackKind=['charge','bombs','shock'][b.attackCount%3];
+            }
+            b.state='telegraph';
+            this._sfx('bossWarn');
+          }
+        }
+      }else if(b.state==='telegraph'){
+        b.vx=0;
+        const warnDur=b.attackKind==='charge'?1.3:b.attackKind==='bombs'?1.25:1.15;
+        if(b.stateTime>=warnDur){
+          b.state='attack';b.stateTime=0;b.hazards=[];
+          if(b.attackKind==='beam'){
+            b.hazards.push({kind:'beam',x:b.x+b.face*360,y:b.y-36,w:700,h:28,dir:b.face,life:1.1,maxLife:1.1});
+          }else if(b.attackKind==='shock'){
+            const sSpd=265+(b.phase-1)*42;
+            b.hazards.push({kind:'shock',x:b.x-42,y:b.y,w:36,h:24,vx:-sSpd,life:2.3,maxLife:2.3});
+            b.hazards.push({kind:'shock',x:b.x+42,y:b.y,w:36,h:24,vx:sSpd,life:2.3,maxLife:2.3});
+          }else if(b.attackKind==='charge'){
+            const cDir=focus?(Math.sign(focus.x-b.x)||b.face):b.face;
+            b.face=cDir;b.vx=cDir*(430+(b.phase-1)*45);
+          }else if(b.attackKind==='bombs'){
+            const xs=[b.x-280,b.x-30,b.x+250].map(v=>clamp(v,260,1540));
+            for(let i=0;i<xs.length;i++){
+              b.hazards.push({kind:'bomb',x:xs[i]+(b.phase>2?(i-1)*45:0),y:b.y,w:66,h:34,warn:.95,life:1.35,maxLife:1.35});
+            }
+          }
+        }
+      }else if(b.state==='attack'){
+        if(b.attackKind==='charge'){
+          b.x+=b.vx*dt;
+          if(b.x<=b.minX||b.x>=b.maxX){
+            b.x=clamp(b.x,b.minX,b.maxX);b.vx=0;
+            b.state='vulnerable';b.stateTime=0;b.shield=false;b.attackCount=0;
+            this._fx('hit',b.x,b.y-40,-1,-b.face,.5);this._sfx('bossBreak');
+            this._note(b.name+' 撞边过热破盾！趁现在进攻核心！');
+            return;
+          }
+          if(b.stateTime>=2.2){b.vx=0;b.state='patrol';b.stateTime=0;b.attackCount++;}
+        }else{
+          const maxDur=b.attackKind==='beam'?1.2:b.attackKind==='bombs'?1.55:2.0;
+          if(b.stateTime>=maxDur){b.state='patrol';b.stateTime=0;b.attackCount++;}
+        }
+      }
+      // Advance Boss hazards deterministically.
+      for(let i=b.hazards.length-1;i>=0;i--){
+        const hz=b.hazards[i];
+        hz.life-=dt;
+        if(hz.kind==='shock')hz.x+=hz.vx*dt;
+        if(hz.kind==='bomb'&&hz.warn>0)hz.warn=Math.max(0,hz.warn-dt);
+        if(hz.life<=0)b.hazards.splice(i,1);
+      }
+      // Collisions with cats (skip parked/dueling cats).
+      for(const c of this.cats){
+        if(c.parked||c.hp<=0)continue;
+        const overlapBoss=Math.abs(c.x-b.x)<(b.w*.48+18)&&Math.abs((c.y-22)-(b.y-b.h*.5))<(b.h*.52+20);
+        if(overlapBoss){
+          if(c.flight>0){this._hitBoss(c,true);continue;}
+          if(b.state==='attack'&&b.attackKind==='charge')this._hurt(c,Math.sign(c.x-b.x)||b.face,'boss');
+        }
+        for(const hz of b.hazards){
+          if(hz.kind==='bomb'&&hz.warn>0)continue;
+          const hit=hz.kind==='beam'
+            ?Math.abs(c.x-hz.x)<hz.w*.5&&Math.abs((c.y-20)-hz.y)<hz.h*.5+16
+            :Math.abs(c.x-hz.x)<hz.w*.5+12&&Math.abs(c.y-hz.y)<hz.h+12;
+          if(hit)this._hurt(c,Math.sign(c.x-hz.x)||1,'boss');
+        }
+      }
     }
     _inRange(c,o){
       if(o===c||o.parked||c.parked||o.hp===0)return false;
@@ -2827,6 +3253,13 @@ body.touch-on .net-keys { display: none; }
         const d=(b.x-c.x)*c.face;
         if(Math.abs(b.y-c.y)<65&&(c.id===2?Math.abs(d)<=150:d>=-12&&d<=RANGE[c.id]+18)){
           b.vx=(Math.sign(b.x-c.x)||c.face)*[330,256,302][c.id];this._fx('hit',b.x,b.y-10,c.id,Math.sign(b.vx));
+        }
+      }
+      if(this.boss&&this.boss.state!=='defeated'){
+        const d=(this.boss.x-c.x)*c.face;
+        const reach=RANGE[c.id]+this.boss.w*.46+(c.id===0?22*c.charge/.48:0);
+        if(Math.abs(this.boss.y-c.y)<110&&(c.id===2?Math.abs(d)<=reach:d>=-20&&d<=reach)){
+          this._hitBoss(c,false);
         }
       }
       // Resolve every target from the same origin before recoil can return a downed cat to safety.
@@ -2945,19 +3378,26 @@ body.touch-on .net-keys { display: none; }
         c.dash=0;c.vx=clamp(c.vx,-WALK[c.id],WALK[c.id]);
       }
       c.x=clamp(c.x+c.vx*dt,16,this.level.width-16);
+      if(this.gustState?.phase==='blow'&&c.mode!=='brace'&&!c.parked&&c.hp>0){
+        c.x=clamp(c.x+this.gustState.force*0.28*dt,16,this.level.width-16);
+      }
       if(c.dash>0)for(const b of this.crates){
         if(Math.abs(c.y-b.y)<15&&(b.x-c.x)*c.face>=0&&(b.x-c.x)*c.face<b.w/2+19){
           b.vx=c.face*Math.max(Math.abs(b.vx),85);
         }
       }
-      const wall=this.level.wall;
-      if(wall&&c.y>wall.y+16&&c.y<=wall.y+wall.h+44&&!this.gates.bridge) {
-        const inside=c.x>wall.x-11&&c.x<wall.x+wall.w+11;
-        const canCrawl=c.id===1&&(c.slide>0||c.tunnelPass)&&c.y>=451;
-        if(inside&&canCrawl)c.tunnelPass=true;
-        else if(inside){c.x=oldX<=wall.x?wall.x-12:oldX>=wall.x+wall.w?wall.x+wall.w+12:oldX;c.vx=0;}
-        if(!inside)c.tunnelPass=false;
-      }else c.tunnelPass=false;
+      for(const wall of this._walls()){
+        if(wall.blockGate&&this.gates[wall.blockGate])continue;
+        if(!wall.blockGate&&this.gates.bridge)continue;
+        if(c.y>wall.y+16&&c.y<=wall.y+wall.h+44){
+          const inside=c.x>wall.x-11&&c.x<wall.x+wall.w+11;
+          const canCrawl=wall.kind==='grille'&&c.id===1&&(c.slide>0||c.tunnelPass)&&c.y>=wall.y+wall.h+3;
+          if(inside&&canCrawl)c.tunnelPass=true;
+          else if(inside){c.x=oldX<=wall.x?wall.x-12:oldX>=wall.x+wall.w?wall.x+wall.w+12:oldX;c.vx=0;}
+          if(!inside)c.tunnelPass=false;
+        }else if(c.tunnelPass&&wall.kind==='grille')c.tunnelPass=false;
+      }
+      if(!this._walls().length)c.tunnelPass=false;
       c.vy=Math.min(790,c.vy+GRAVITY*dt);
       const oldVy=c.vy;
       c.y+=c.vy*dt;c.grounded=false;
@@ -2973,7 +3413,7 @@ body.touch-on .net-keys { display: none; }
             c.y=p.y;c.vy=0;c.grounded=true;c.relayChain=0;
             if(!oldGrounded){c.squash=1;this._fx('land',c.x,c.y,c.id,c.face,.25);if(controlled||c.flight>0)this._sfx('land');}
             c.flight=0;
-            if(p.kind!=='net'&&p.w>=44&&c.x>=p.x+14&&c.x<=p.x+p.w-14&&!this.hazards.some(h=>Math.abs(c.x-h.x)<h.w/2+21&&Math.abs(c.y-h.y)<20)){
+            if(p.kind!=='net'&&p.kind!=='mover'&&p.w>=44&&c.x>=p.x+14&&c.x<=p.x+p.w-14&&!this.hazards.some(h=>Math.abs(c.x-h.x)<h.w/2+21&&Math.abs(c.y-h.y)<20)){
               c.safe={x:c.x,y:c.y};
             }
           }
@@ -2997,6 +3437,33 @@ body.touch-on .net-keys { display: none; }
       this.time+=dt;this.holdLock=Math.max(0,this.holdLock-dt);
       if(this.banter){this.banter.life-=dt;if(this.banter.life<=0)this.banter=null;}
       for(const g of this.giftPads)if(g.bounceAnim>0)g.bounceAnim=Math.max(0,g.bounceAnim-dt);
+      for(const sw of this.switches)if(sw.cooldown>0){sw.cooldown=Math.max(0,sw.cooldown-dt);if(sw.cooldown===0&&sw.kind==='bossSwitch')sw.on=false;}
+      // Advance deterministic moving platforms and carry grounded cats & crates.
+      for(const m of this.movers){
+        const prevX=m.x,prevY=m.y;
+        const u=0.5-0.5*Math.cos(2*Math.PI*(this.time/(m.period||5)+(m.phase||0)));
+        m.x=m.originX+(m.dx||0)*u;
+        m.y=m.originY+(m.dy||0)*u;
+        const mdx=m.x-prevX,mdy=m.y-prevY;
+        m.vx=dt>0?mdx/dt:0;m.vy=dt>0?mdy/dt:0;
+        for(const c of this.cats){
+          if(!c.parked&&c.hp>0&&c.grounded&&c.x>=prevX-4&&c.x<=prevX+m.w+4&&Math.abs(c.y-prevY)<=6){
+            c.x=clamp(c.x+mdx,16,this.level.width-16);c.y+=mdy;
+          }
+        }
+        for(const b of this.crates){
+          if(b.x>=prevX-4&&b.x<=prevX+m.w+4&&Math.abs(b.y-prevY)<=6){b.x+=mdx;b.y+=mdy;}
+        }
+      }
+      // Compute periodic blizzard gusts.
+      const gSpec=this.level.gusts;
+      if(gSpec&&(!gSpec.bossPhaseMin||(this.boss&&this.boss.phase>=gSpec.bossPhaseMin&&this.boss.state!=='defeated'))){
+        const gp=(this.time%gSpec.period)/gSpec.period;
+        const gPhase=gp>=gSpec.activeStart&&gp<gSpec.activeEnd?'blow':gp>=gSpec.warnStart&&gp<gSpec.activeStart?'warn':'calm';
+        this.gustState={phase:gPhase,force:gPhase==='blow'?gSpec.force:0,ratio:gp};
+      }else if(this.gustState){
+        this.gustState={phase:'calm',force:0,ratio:0};
+      }
       if(this.stats.perCat[this.active]&&this.cats[this.active]?.hp>0)this.stats.perCat[this.active].activeTime+=dt;
       for(const h of this.hazards){
         const phase=(this.time%h.period)/h.period;h.phase=phase;h.active=phase>=.68&&phase<.88;
@@ -3023,11 +3490,22 @@ body.touch-on .net-keys { display: none; }
         const crateFloor=this.platforms.find(p=>b.x>=p.x&&b.x<=p.x+p.w&&Math.abs(b.y-p.y)<=6);
         const friction=crateFloor?.surface==='ice'?.95:2.55;
         b.x=clamp(b.x+b.vx*dt,b.w/2,this.level.width-b.w/2);b.vx*=Math.exp(-dt*friction);
-        // The two emergency loads ride captive rails so a box cannot be lost.
-        if(this.roomIndex===2)b.x=b.home<700?clamp(b.x,393,555):clamp(b.x,885,1064);
-        if(this.roomIndex<=0)b.x=clamp(b.x,25,390);
+        // Emergency loads ride captive rails or explicit min/max bounds so a box cannot be lost.
+        if(Number.isFinite(b.minX)&&Number.isFinite(b.maxX))b.x=clamp(b.x,b.minX,b.maxX);
+        else if(this.roomIndex===2)b.x=b.home<700?clamp(b.x,393,555):clamp(b.x,885,1064);
+        else if(this.roomIndex<=0)b.x=clamp(b.x,25,390);
         if(Math.abs(b.vx)<1)b.vx=0;
       }
+      for(const cp of this.checkpoints){
+        if(cp.active)continue;
+        if(this.cats.some(c=>!c.parked&&c.hp>0&&Math.abs(c.x-cp.x)<42&&Math.abs(c.y-cp.y)<48)){
+          cp.active=true;this.checkpointId=cp.id;
+          for(const c of this.cats)c.safe={x:cp.x,y:cp.y};
+          this._sfx('checkpoint');this._fx('gate',cp.x,cp.y-24,-1,1,.65);
+          this._note('已点亮检查点：'+cp.label+'！');
+        }
+      }
+      this._tickBoss(dt);
       for(const h of this.hazards)if(h.active)for(const c of this.cats){
         if(c.hp>0&&Math.abs(c.x-h.x)<h.w/2&&Math.abs(c.y-h.y)<48)this._hurt(c,Math.sign(c.x-h.x)||1,'scanner');
       }
@@ -3040,6 +3518,20 @@ body.touch-on .net-keys { display: none; }
           const [l,r,al,ar]=this.plates;
           if((l.pressed||al.pressed)&&(r.pressed||ar.pressed)){
             this.route=(l.pressed&&r.pressed)?'duet':'weights';this._open(this.route==='duet'?'双拍接力成功！登车桥已锁定。':'配重锁住道岔！登车桥已开启。');
+          }
+        }
+        const twinPlates=this.plates.filter(p=>p.group==='twin');
+        if(twinPlates.length>=2&&twinPlates.every(p=>p.pressed)){
+          const target=twinPlates[0].opens||'bridge';
+          this.route='twin';
+          if(target==='bridge')this._open('双钟铃板共鸣！终桥已锁定！');
+          else this._openGate(target,'双板联动完成！通道已开启。');
+        }
+        for(const p of this.plates){
+          if(!p.group&&p.opens&&p.pressed){
+            this.route=p.id;
+            if(p.opens==='bridge')this._open(p.label+'已压实！前方桥梁解锁。');
+            else this._openGate(p.opens,p.label+'已触发！');
           }
         }
       }
@@ -3093,16 +3585,16 @@ body.touch-on .net-keys { display: none; }
           this._fx('splash',safe.x,safe.y,-1);this._note('芯片被风雪吹回安全平台。');
         }
       }
-      if(this.roomIndex===2){
+      if(this.level.firstTrainSeconds){
         this.trainLeft=Math.max(0,this.level.firstTrainSeconds+this.trainBonus-this.time);
         if(this.firstTrain&&this.trainLeft<=15&&this.trainLeft>0)this._say(2,'铃声催了，全员冲刺！',1,'train15',2.8);
-        if(this.trainLeft===0&&this.firstTrain){this.firstTrain=false;this._note('首班已离站。下一班等你们到齐，配重轨和登车桥继续工作。');this._sfx('depart');}
+        if(this.trainLeft===0&&this.firstTrain){this.firstTrain=false;this._note('首班已离站。下一班等你们到齐，登车桥继续开放。');this._sfx('depart');}
       }
       this.effects.forEach(e=>e.life-=dt);this.effects=this.effects.filter(e=>e.life>0);
       this._syncTutorial();
       if(this.cats.every(c=>c.hp===0)){
         this.failTime+=dt;
-        if(this.failTime>.8){const lost=this.damage;this.reset(false);this.onEvent('wipe',{damage:lost});this._note('全队休整，已返回入房检查点。');}
+        if(this.failTime>.8){const lost=this.damage;this._restoreAtCheckpoint(lost);}
       }
     }
     step(dt,held={}) {
@@ -3128,9 +3620,14 @@ body.touch-on .net-keys { display: none; }
       else if(c.hang)this.prompt='空格 攀上白檐 · ↓ 松爪';
       else if(!this.gates.bridge&&this.switches.some(s=>near(c,s,61,38)))this.prompt='E 拉动手闸';
       else if(this._onExit(c))this.prompt=this.exitCount===3&&this.gates.bridge?(this.isTutorial?'E 领圣诞猫条 · 正式启程':'E 领圣诞猫条 · 全员出发'):'全员集合 '+this.exitCount+'/3';
-      else if(this._stair(c))this.prompt='E 攀梯';
+      else if(this._stair(c)||(!this.gates.bridge&&this._stairDown(c)))this.prompt='E 攀梯';
       else if(c.mode==='brace')this.prompt='接招就绪 · K 解除';
       else if(this.chip.carrier===c.id&&this.cats.some(o=>o!==c&&!o.parked&&o.hp>0&&o.grounded&&near(c,o,68,32)))this.prompt='E 将芯片交给同伴';
+      if(this.boss&&this.boss.state!=='defeated'){
+        this.goalText=this.boss.shield
+          ?('Boss 护盾中（'+this.boss.hp+'/'+this.boss.maxHp+' 核）：拉高台阀门或用接力飞猫撞击破盾！')
+          :('Boss 过热暴露（'+this.boss.hp+'/'+this.boss.maxHp+' 核）：趁现在按 J 进攻或接力飞撞！');
+      }
       if(this.roomIndex===2&&!this.gates.bridge&&c.y>460)this.goalText='将下层两只配重推上黄铜轨，或从梯子返回双月台。';
       if(this.isTutorial){
         const goals=[
@@ -3534,16 +4031,25 @@ function sprite(id,state,phase){
 }
 function makeSky(room){
   const sky=document.createElement('canvas');sky.width=1320;sky.height=540;
-  const idx=mod(room<0?0:room,3);
+  const idx=room<0?0:mod(room,8);
   const c=sky.getContext('2d'),r=noise(78311+idx*182);
-  const themes=[['#0b152a','#253b59','#586f85'],['#0e132b','#2b3252','#6a566a'],['#091829','#1e3f52','#9e6b58']];
+  const themes=[
+    ['#0b152a','#253b59','#586f85'],
+    ['#0e132b','#2b3252','#6a566a'],
+    ['#091829','#1e3f52','#9e6b58'],
+    ['#091b2d','#1a4663','#6392a8'],
+    ['#1b121c','#3f2630','#8a4f44'],
+    ['#0d142c','#28305a','#7a6e98'],
+    ['#0a1a2a','#19384d','#55829a'],
+    ['#0b1024','#221f42','#a65e54']
+  ];
   const [a,b,d]=themes[idx];
   box(c,0,0,1320,540,gradient(c,0,470,[[0,a],[.58,b],[1,d]]));
   // Soft winter aurora ribbon sweep
   const aur=c.createLinearGradient(140,24,1140,196);
   aur.addColorStop(0,'rgba(102, 194, 190, 0)');
-  aur.addColorStop(.32,idx===1?'rgba(146, 178, 255, .14)':'rgba(118, 224, 206, .14)');
-  aur.addColorStop(.68,idx===2?'rgba(255, 168, 134, .12)':'rgba(246, 196, 109, .12)');
+  aur.addColorStop(.32,idx===4||idx===7?'rgba(255, 146, 128, .15)':idx===1||idx===5?'rgba(146, 178, 255, .15)':'rgba(118, 224, 206, .15)');
+  aur.addColorStop(.68,idx===2||idx===7?'rgba(255, 168, 134, .13)':'rgba(246, 196, 109, .13)');
   aur.addColorStop(1,'rgba(102, 194, 190, 0)');
   c.save();c.fillStyle=aur;c.beginPath();c.moveTo(0,152);
   c.bezierCurveTo(320,42,610,184,960,56);c.bezierCurveTo(1140,16,1260,90,1320,68);
@@ -3555,7 +4061,7 @@ function makeSky(room){
     oval(c,sx,sy,sr,sr,i%5===0?'#ffe5a8cc':'#dceeff99');
     if(i%11===0){line(c,sx-3.2,sy,sx+3.2,sy,'#fff4d866',.7);line(c,sx,sy-3.2,sx,sy+3.2,'#fff4d866',.7);}
   }
-  const mx=[728,1040,955][idx],my=[106,95,79][idx];
+  const mx=[728,1040,955,610,1080,490,880,680][idx],my=[106,95,79,84,112,92,86,74][idx];
   const halo=c.createRadialGradient(mx,my,2,mx,my,138);halo.addColorStop(0,'#fff3cf62');halo.addColorStop(.28,'#dceeff2b');halo.addColorStop(.64,'#8ad4d314');halo.addColorStop(1,'#c4d8d100');
   box(c,mx-138,my-138,276,276,halo);oval(c,mx,my,26,26,'#f2e5c2');
   oval(c,mx-6,my-4,19,19,'#f9eed255');oval(c,mx+8,my+6,6,5,'#d9c49655');
@@ -3580,7 +4086,7 @@ function makeSky(room){
       x+=bw+2+r()*6;
     }
   }
-  const beacon=821-idx*45;
+  const beacon=821-mod(idx,4)*52;
   poly(c,[beacon-31,327,beacon-31,170,beacon-23,162,beacon-23,140,beacon-14,135,beacon-12,115,beacon+7,114,beacon+7,129,beacon+18,134,beacon+19,159,beacon+33,166,beacon+33,327],'#223748');
   poly(c,[beacon+7,114,beacon+14,119,beacon+14,129,beacon+23,134,beacon+24,155,beacon+38,165,beacon+38,327,beacon+13,327,beacon+13,163,beacon+5,152],'#162a3a');
   box(c,beacon-13,113,22,3,'#e6f3ff');
@@ -3588,7 +4094,7 @@ function makeSky(room){
   box(c,beacon+13,170,10,99,'#693b4d');box(c,beacon+15,172,2,93,'#ffca8f');box(c,beacon+20,173,1,80,'#ff7f74');
   glow(c,beacon+17,211,29,65,'#ff9c7830','#ff916c00');
   for(let j=0;j<6;j++){line(c,beacon-19,142+j*3,beacon+1,142+j*3,'#729191',.8);}
-  const tx=270+idx*178;
+  const tx=270+mod(idx,4)*148;
   line(c,tx,219,tx,60,'#6d8790',1.4);line(c,tx-18,217,tx,102,'#45545d',2);
   line(c,tx+18,217,tx,102,'#45545d',2);
   for(let level=0;level<6;level++){const y=198-level*15,span=(y-102)*.15;line(c,tx-span,y,tx+span,y,level%2?'#f29b7e':'#8ce3cb',2);}
@@ -3606,7 +4112,7 @@ function makeSky(room){
   return sky;
 }
 function stationArchitecture(c,room,cam,time,reduced,level){
-  const idx=mod(room<0?0:room,3);
+  const idx=room<0?0:mod(room,8);
   const beat=Math.floor(time/.56)%3;
   c.save();c.translate(-cam*.37,0);
   if(!reduced){
@@ -3620,7 +4126,7 @@ function stationArchitecture(c,room,cam,time,reduced,level){
     const aurShift=Math.sin(time*.35)*18;
     const aurLive=c.createLinearGradient(180+aurShift,20,1040+aurShift,150);
     aurLive.addColorStop(0,'rgba(125,229,234,0)');
-    aurLive.addColorStop(.5,`rgba(${idx===1?'168,186,255':'125,229,234'},${(.06+.03*Math.sin(time*.7)).toFixed(3)})`);
+    aurLive.addColorStop(.5,`rgba(${idx===4||idx===7?'255,154,132':idx===1||idx===5?'168,186,255':'125,229,234'},${(.06+.03*Math.sin(time*.7)).toFixed(3)})`);
     aurLive.addColorStop(1,'rgba(246,196,109,0)');
     c.globalAlpha=1;c.fillStyle=aurLive;c.fillRect(100,18,1080,145);
     // Shimmering river reflections along the night harbor
@@ -3658,7 +4164,7 @@ function stationArchitecture(c,room,cam,time,reduced,level){
   for(let j=0;j<7;j++)oval(c,trainX+14+j*20,314,1.6,1.6,['#ffd166','#ff7a75','#80e1c9'][j%3]);
   for(const dx of [16,45,104,133])oval(c,trainX+dx,336,4,3,'#172a35');
   // Snow-dusted iron canopy with volumetric lamp cones and holiday string bulbs.
-  const roofX=[-100,-165,-76][idx],roofY=[66,51,58][idx],length=[514,610,493][idx];
+  const roofX=[-100,-165,-76,-95,-120,-84,-105,-90][idx],roofY=[66,51,58,56,48,54,50,52][idx],length=[514,610,493,540,580,520,560,600][idx];
   poly(c,[roofX,roofY-30,roofX+length-84,roofY-30,roofX+length+20,roofY-8,roofX+length+14,roofY+1,roofX,roofY+7],'#172733');
   poly(c,[roofX,roofY+4,roofX+length+17,roofY-2,roofX+length+9,roofY+9,roofX,roofY+20],'#273d49');
   line(c,roofX,roofY+7,roofX+length+15,roofY+.5,'#dbeeff',2.2);
@@ -3687,13 +4193,16 @@ function stationArchitecture(c,room,cam,time,reduced,level){
   box(c,pole-5,roofY+17,10,312-roofY,'#273a45');line(c,pole-4,roofY+17,pole-4,312,'#60777a',1.4);
   for(let yy=roofY+32;yy<310;yy+=32){box(c,pole-5,yy,10,2,'#415862');}
   const signX=pole+33,signY=roofY+42;
-  line(c,signX+10,roofY+12,signX+10,signY,'#637779',1);line(c,signX+111,roofY+12,signX+111,signY,'#637779',1);
-  panel(c,signX,signY,132,36,'#1e3b40','#84b2a5',2);
+  const cnTitle=level?.snowTitle||(room<0?'启程雪夜教学站':['落雪候车台','暖灯检票夹层','双月台 · 雪夜末班车'][mod(idx,3)]);
+  const enTitle=level?.snowEn||(room<0?'SNOWY TRAINING DOCK':['SNOWFALL PLATFORM','LANTERN TICKET BAY','MIDNIGHT LAST CAR'][mod(idx,3)]);
+  c.font='700 10.5px "Microsoft YaHei UI","PingFang SC",sans-serif';const cnW=c.measureText(cnTitle).width;
+  c.font='600 6.5px "Microsoft YaHei UI","PingFang SC",sans-serif';const enW=c.measureText(enTitle).width;
+  const signW=Math.max(162,Math.ceil(Math.max(cnW,enW))+28);
+  line(c,signX+10,roofY+12,signX+10,signY,'#637779',1);line(c,signX+signW-14,roofY+12,signX+signW-14,signY,'#637779',1);
+  panel(c,signX,signY,signW,36,'#1e3b40','#84b2a5',2);
   box(c,signX+4,signY+4,4,28,'#ffcb77');
-  const cnTitle=level?.snowTitle||(room<0?'启程雪夜教学站':['落雪候车台','暖灯检票夹层','双月台 · 雪夜末班车'][idx]);
-  const enTitle=level?.snowEn||(room<0?'SNOWY TRAINING DOCK':['SNOWFALL PLATFORM','LANTERN TICKET BAY','MIDNIGHT LAST CAR'][idx]);
-  lettering(c,cnTitle,signX+14,signY+14,12,'#f4ebd3','left',700);
-  lettering(c,enTitle,signX+14,signY+27,6.8,'#a9d2c4','left',600);
+  lettering(c,cnTitle,signX+14,signY+14,10.5,'#f4ebd3','left',700);
+  lettering(c,enTitle,signX+14,signY+27,6.5,'#a9d2c4','left',600);
   c.restore();
 }
 function support(c,p){
@@ -3854,11 +4363,129 @@ function scanner(c,h,time,reduced=false){
   for(let j=0;j<3;j++)oval(c,end-8+j*8,from+5,2.4,2.4,j<=Math.floor((h.phase||0)*3)?(active?ROSE:HONEY):'#52626a');
   if(active)box(c,x,y-1,w,3,'#ff9e7890');
 }
-function tram(c,e,room,time,arrived,firstTrain=true,lit=false,reduced=false){
+function moverPlatform(c,m,time){
+  const x=m.x,y=m.y,w=m.w,h=m.h||18;
+  c.save();
+  const x0=m.originX??x,y0=m.originY??y,dx=m.dx||0,dy=m.dy||0;
+  c.setLineDash([6,6]);
+  line(c,x0+w*.5,y0+h*.5,x0+dx+w*.5,y0+dy+h*.5,'rgba(142,219,210,.36)',2);
+  c.setLineDash([]);
+  oval(c,x0+w*.5,y0+h*.5,3,3,'rgba(246,196,109,.5)');
+  oval(c,x0+dx+w*.5,y0+dy+h*.5,3,3,'rgba(246,196,109,.5)');
+  panel(c,x,y,w,h,'#2a4a58','#8edbd2',4);
+  box(c,x+3,y+1,w-6,3,'#e2f5ff');
+  box(c,x+8,y+h-5,w-16,3,'#f6c46d');
+  const pulse=.6+.4*Math.sin(time*5);
+  oval(c,x+10,y+h*.5,2.8,2.8,`rgba(255,220,130,${pulse.toFixed(2)})`);
+  oval(c,x+w-10,y+h*.5,2.8,2.8,`rgba(255,220,130,${pulse.toFixed(2)})`);
+  c.restore();
+}
+function checkpointPost(c,cp,time,reduced){
+  const x=cp.x,y=cp.y,on=!!cp.active;
+  c.save();
+  line(c,x,y,x,y-46,'#2d414d',4);
+  panel(c,x-9,y-56,18,16,'#182a35',on?MINT:HONEY,3);
+  oval(c,x,y-48,4.2,4.2,on?MINT:HONEY);
+  if(on||!reduced)glow(c,x,y-48,on?26:14,on?26:14,on?'#80e1c955':'#ffd16630','#00000000');
+  if(on)lettering(c,'已存档',x,y-65,9,MINT,'center',700);
+  c.restore();
+}
+function drawBoss(c,b,time,reduced){
+  if(!b)return;
+  c.save();
+  const x=b.x,y=b.y,w=b.w,h=b.h;
+  const flash=b.invuln>0&&!reduced&&Math.floor(time*14)%2;
+  if(b.state==='defeated'){
+    c.globalAlpha=.42;
+    panel(c,x-w*.5,y-h*.52,w,h*.52,'#28313a','#6d787d',6);
+    lettering(c,'已瘫痪',x,y-h*.26,11,'#a9c2c9','center',700);
+    c.restore();return;
+  }
+  if(flash)c.globalAlpha=.68;
+  oval(c,x,y+2,w*.56,6,'#09121cbb');
+  if(b.kind==='mech'){
+    box(c,x-32,y-22,22,22,'#38464f');box(c,x+10,y-22,22,22,'#38464f');
+    panel(c,x-w*.5,y-h+16,w,h-34,'#3a4954','#c49a61',10);
+    box(c,x-w*.46,y-h+22,w*.92,8,'#8c4a40');
+    for(const sx of [-32,20]){
+      panel(c,x+sx,y-h-8,12,26,'#2b3740','#8a999a',2);
+      if(!reduced){const u=mod(time*.9+(sx>0?.5:0),1);c.save();c.globalAlpha=(1-u)*.38;oval(c,x+sx+6-u*18,y-h-14-u*26,5+u*7,4+u*5,'#dceeff');c.restore();}
+    }
+    const eyeCol=b.state==='vulnerable'||!b.shield?'#7ef7d6':b.state==='telegraph'?'#ff6b6b':'#ffd166';
+    glow(c,x,y-h*.56,28,22,eyeCol+'55',eyeCol+'00');
+    panel(c,x-20,y-h*.68,40,22,'#14212b',eyeCol,6);
+    oval(c,x+b.face*6,y-h*.57,7,7,eyeCol);
+  }else{
+    for(let k=-2;k<=2;k++)oval(c,x+k*24,y-10,11,10,'#212b33');
+    panel(c,x-w*.48,y-h+18,w*.96,h-32,'#2c3d4b','#d96b62',8);
+    box(c,x-w*.46,y-h+26,w*.92,7,'#f6c46d');
+    const s=b.face||-1;
+    poly(c,[x+s*w*.44,y-14,x+s*(w*.66),y-6,x+s*w*.46,y-58],'#8bb3c7','#e4f5ff',2);
+    const eyeCol=b.state==='vulnerable'||!b.shield?'#7ef7d6':b.state==='telegraph'?'#ff5c5c':'#ffb366';
+    glow(c,x,y-h*.52,32,22,eyeCol+'55',eyeCol+'00');
+    panel(c,x-22,y-h*.64,44,24,'#16222c',eyeCol,5);
+    oval(c,x,y-h*.52,8,8,eyeCol);
+    if(b.state==='telegraph'&&b.attackKind==='charge'){
+      const dir=b.face||-1;
+      const g=c.createLinearGradient(x,y-48,x+dir*320,y-48);
+      g.addColorStop(0,'rgba(255,102,102,.38)');g.addColorStop(1,'rgba(255,102,102,0)');
+      poly(c,[x+dir*w*.46,y-60,x+dir*w*.46,y-30,x+dir*340,y-6,x+dir*340,y-86],g);
+    }
+  }
+  if(b.shield){
+    c.save();c.strokeStyle='rgba(142,219,210,.72)';c.lineWidth=2.5;
+    c.beginPath();c.ellipse(x,y-h*.48,w*.64,h*.6,0,Math.PI,TAU);c.stroke();
+    c.globalAlpha=.14;c.fillStyle='#8edbd2';c.fill();c.restore();
+  }else if(b.state==='vulnerable'){
+    c.save();c.setLineDash([6,4]);c.strokeStyle='#ffdc73';c.lineWidth=2.4;
+    c.beginPath();c.ellipse(x,y-h*.48,w*.62,h*.58,0,0,TAU);c.stroke();c.restore();
+    lettering(c,'核心暴露！快攻击！',x,y-h-18,11,'#ffe07d','center',800);
+  }
+  if(b.state==='telegraph'){
+    const warnLbl=b.attackKind==='beam'?'⚠ 低空光束预警':b.attackKind==='shock'?'⚠ 地面震波预警':b.attackKind==='bombs'?'⚠ 冰雷落点预警':'⚠ 高速冲锋预警';
+    lettering(c,warnLbl,x,y-h-20,11.5,'#ff8d87','center',800);
+  }
+  for(const hz of b.hazards||[]){
+    if(hz.kind==='beam'){
+      const g=c.createLinearGradient(0,hz.y-hz.h*.5,0,hz.y+hz.h*.5);
+      g.addColorStop(0,'rgba(255,112,110,.15)');g.addColorStop(.5,'rgba(255,220,165,.95)');g.addColorStop(1,'rgba(255,112,110,.15)');
+      box(c,hz.x-hz.w*.5,hz.y-hz.h*.5,hz.w,hz.h,g);
+    }else if(hz.kind==='shock'){
+      oval(c,hz.x,hz.y-6,hz.w*.55,10,'rgba(255,130,115,.85)');
+      oval(c,hz.x,hz.y-10,hz.w*.3,6,'#ffe6ba');
+    }else if(hz.kind==='bomb'){
+      if(hz.warn>0){
+        const q=clamp(hz.warn/.95,0,1);
+        c.save();c.strokeStyle='rgba(255,108,108,.85)';c.lineWidth=2;
+        c.beginPath();c.ellipse(hz.x,hz.y-2,hz.w*.5*(1-q*.4),9,0,0,TAU);c.stroke();
+        oval(c,hz.x,hz.y-120*q-12,9,9,'#bceeff');c.restore();
+      }else{
+        glow(c,hz.x,hz.y-14,hz.w*.7,32,'rgba(255,146,120,.75)','rgba(255,146,120,0)');
+        oval(c,hz.x,hz.y-10,hz.w*.45,16,'#ffd8a8');
+      }
+    }
+  }
+  c.restore();
+}
+function drawBossHud(c,b){
+  if(!b||b.state==='defeated')return;
+  const bw=360,bh=26,bx=(W-bw)*.5,by=H-36;
+  c.save();
+  panel(c,bx,by,bw,bh,'rgba(9,20,30,.92)',b.shield?'#8edbd2':'#ffca79',7);
+  lettering(c,b.name+' · P'+b.phase,bx+12,by+13,10.5,'#f4ebd3','left',750);
+  const pipW=20,pipH=9,startX=bx+bw-12-b.maxHp*(pipW+5)+5;
+  for(let i=0;i<b.maxHp;i++){
+    panel(c,startX+i*(pipW+5),by+8.5,pipW,pipH,i<b.hp?(b.shield?'#ff7e75':'#ffd166'):'#233742','#0b1622',2);
+  }
+  const tag=b.shield?'护盾':'破盾';
+  lettering(c,tag,startX-10,by+13,9.5,b.shield?'#8edbd2':'#ffd166','right',700);
+  c.restore();
+}
+function tram(c,e,room,time,arrived,firstTrain=true,lit=false,reduced=false,hasTrainTimer=false){
   const x=e.x,y=e.y,w=e.w||100;
   const mid=x+w/2;
   christmasTree(c,x-26,y,lit||arrived,time,reduced);
-  if(room===2){
+  if(room===2||hasTrainTimer){
     const len=Math.max(122,w+16);
     if(arrived||lit){
       const beam=c.createLinearGradient(mid,y-58,mid+125,y);
@@ -4133,19 +4760,36 @@ class RainRenderer {
     stationArchitecture(c,room,cam,t,reduced,level);
     c.save();c.translate(-cam,0);
     const visible=(x,w=0)=>x+w>cam-48&&x<cam+W+48;
-    for(const p of game.platforms||[])if(visible(p.x,p.w))support(c,p);
-    const exit=level.exit;tram(c,exit,room,t,game.exitCount>0,game.firstTrain,bridgeOn,reduced);
+    for(const p of game.platforms||[])if(p.kind!=='mover'&&visible(p.x,p.w))support(c,p);
+    const exit=level.exit;tram(c,exit,room,t,game.exitCount>0,game.firstTrain,bridgeOn,reduced,Boolean(level.firstTrainSeconds));
     for(const l of level.ladders||[])if(visible(Math.min(l.topX??l.x,l.x),Math.abs((l.topX??l.x)-l.x)+20)&&(!l.gate||game.gates?.[l.gate]))ladder(c,l);
     for(const p of level.platforms||[]){
       if(!p.gate||game.gates?.[p.gate]||!visible(p.x,p.w))continue;
       c.save();c.setLineDash([5,5]);line(c,p.x,p.y,p.x+p.w,p.y,'#bca47c65',1.4);c.restore();
       for(const ex of [p.x,p.x+p.w]){box(c,ex-3,p.y-3,6,11,'#836f50');oval(c,ex,p.y,2,2,'#ffb574');}
     }
-    for(const p of game.platforms||[])if(visible(p.x,p.w))platform(c,p,room);
+    for(const p of game.platforms||[])if(p.kind!=='mover'&&visible(p.x,p.w))platform(c,p,room);
+    for(const m of game.movers||[])if(visible(m.x-30,m.w+Math.abs(m.dx||0)+60))moverPlatform(c,m,t);
+    for(const cp of level.checkpoints||[]){
+      const liveCp=(game.checkpoints||[]).find(z=>z.id===cp.id)||cp;
+      if(visible(liveCp.x-20,40))checkpointPost(c,liveCp,t,reduced);
+    }
     for(const g of game.giftPads||[])if(visible(g.x-24,48))giftPad(c,g,t);
     for(const item of game.collectibles||[])if(visible(item.x-24,48))collectible(c,item,t,reduced);
-    const wall=level.wall;
-    if(wall&&visible(wall.x,wall.w)){panel(c,wall.x,wall.y,wall.w,wall.h,'#30444c','#677a77');for(let k=4;k<wall.w-3;k+=8)line(c,wall.x+k,wall.y+3,wall.x+k+2,wall.y+wall.h-3,'#172b36',2);}
+    const walls=Array.isArray(level.walls)?level.walls:(level.wall?[level.wall]:[]);
+    for(const wall of walls){
+      if(wall.blockGate&&game.gates?.[wall.blockGate])continue;
+      if(!wall.blockGate&&game.gates?.bridge)continue;
+      if(!visible(wall.x,wall.w))continue;
+      if(wall.kind==='gateWall'){
+        panel(c,wall.x,wall.y,wall.w,wall.h,'#293f4c','#f6c46d',3);
+        for(let ky=wall.y+12;ky<wall.y+wall.h-8;ky+=18)box(c,wall.x+4,ky,wall.w-8,5,'#d99a4a');
+        oval(c,wall.x+wall.w*.5,wall.y+wall.h*.5,4,4,'#ffd166');
+      }else{
+        panel(c,wall.x,wall.y,wall.w,wall.h,'#30444c','#677a77');
+        for(let k=4;k<wall.w-3;k+=8)line(c,wall.x+k,wall.y+3,wall.x+k+2,wall.y+wall.h-3,'#172b36',2);
+      }
+    }
     for(const s of level.signs||[])if(visible(s.x)){
       const txt=s.text||'';const y=(s.y||320)-18;c.font='11px "Microsoft YaHei",sans-serif';
       const width=Math.min(218,Math.max(42,c.measureText(txt).width+20));
@@ -4157,6 +4801,7 @@ class RainRenderer {
     for(const plateData of game.plates||[])if(visible(plateData.x,plateData.w))plate(c,plateData);
     for(const s of game.switches||[])if(visible(s.x,14))switchLever(c,s);
     for(const b of game.crates||[])if(visible(b.x,b.w))crate(c,b);
+    if(game.boss)drawBoss(c,game.boss,t,reduced);
 
     // Subtle ground lantern pool beneath the currently controlled cat
     if(focus&&focus.hp>0&&visible(focus.x-60,120)){
@@ -4294,13 +4939,31 @@ class RainRenderer {
       const alpha=clamp(celebrateTime*4,0,1);
       c.globalAlpha=alpha;
       const stName=level.snowTitle||level.title;
-      const bannerTitle=game.isTutorial?'★ 雪夜教学通关 · 圣诞猫条到手！★':room===2?'★ 全线圣诞广播送达 · 终极猫条！★':'★ '+stName+'通关 · 圣诞猫条到手！★';
+      const isFinale=room===((window.RainLevels?.length||8)-1);
+      const bannerTitle=game.isTutorial?'★ 雪夜教学通关 · 圣诞猫条到手！★':isFinale?'★ 全线圣诞广播送达 · 终极猫条！★':'★ '+stName+'通关 · 圣诞猫条到手！★';
       const bannerSub=game.isTutorial?'即将发车前往第一站 · 落雪候车台':'三只猫与录音芯片雪夜全员登车';
       panel(c,W*.5-195,58,390,56,'#0e202ce8',MINT,7);
       lettering(c,bannerTitle,W*.5,78,17.5,HONEY,'center',800);
       lettering(c,bannerSub,W*.5,100,11.5,'#c7f7e4','center',600);
       c.restore();
     }
+    if(game.gustState&&game.gustState.phase!=='calm'){
+      c.save();
+      if(game.gustState.phase==='warn'){
+        c.strokeStyle='rgba(190,235,255,.35)';c.setLineDash([8,8]);
+        for(let gy=70;gy<H-40;gy+=64)line(c,0,gy,W,gy,'rgba(190,235,255,.32)',1.4);
+        c.setLineDash([]);
+        panel(c,W*.5-96,46,192,22,'rgba(14,32,46,.9)','#8edbd2',6);
+        lettering(c,'⚠ 强风预警 · 按 K 接招稳住',W*.5,57,10.5,'#bfefff','center',700);
+      }else if(game.gustState.phase==='blow'){
+        for(let s=0;s<18;s++){
+          const sy=48+(s*29)%(H-80),sx=reduced?(s*73)%W:mod(W-t*680+s*97,W+180)-90;
+          line(c,sx,sy,sx+76,sy+6,'rgba(220,244,255,.42)',1.8);
+        }
+      }
+      c.restore();
+    }
+    if(game.boss)drawBossHud(c,game.boss);
     const wind=level.wind??-.25;
     if(!reduced){
       const drift=t;
@@ -4683,6 +5346,11 @@ window.GiftTossRenderer=GiftTossRenderer;
     case 'slide':noiseBurst(.14,2400,1.1,.075,'highpass');tone(560,.13,'sine',.09,0,220);break;
     case 'pulse':case 'wave':tone(160,.20,'sine',.24,0,52);tone(320,.24,'triangle',.11,.015,640);break;
     case 'hit':noiseBurst(.065,1900,1.8,.12,'bandpass');tone(220,.11,'triangle',.22,0,58);break;
+    case 'bossWarn':tone(145,.24,'sawtooth',.16,0,115);tone(220,.26,'triangle',.12,.14,165);break;
+    case 'bossHit':noiseBurst(.12,920,1.1,.18,'lowpass');tone(190,.18,'square',.13,0,72);tone(520,.16,'triangle',.14,.04,780);break;
+    case 'bossBreak':noiseBurst(.16,2200,1.6,.15,'bandpass');[392,523.25,659.25,987.77].forEach((f,i)=>tone(f,.18,'triangle',.16,i*.04));break;
+    case 'bossDefeat':[261.63,329.63,392,523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,.34,'triangle',.2,i*.07));break;
+    case 'checkpoint':tone(523.25,.14,'sine',.17,0,659.25);tone(783.99,.24,'triangle',.18,.08,1046.5);break;
     default:tone(370,.09,'sine',.10);
    }
  }
@@ -4702,16 +5370,20 @@ window.GiftTossRenderer=GiftTossRenderer;
   const clampNum=(n,max=10000000)=>Number.isFinite(n)&&n>=0?Math.min(max,n):0;
   const emptyCatStat=()=>({relaysGiven:0,relaysReceived:0,friendlyHitsDealt:0,falls:0,rescuesGiven:0,catches:0,recoils:0});
   const freshRunStats=()=>({perfectBeats:0,maxRelayChain:0,falls:0,friendlyHits:0});
+  const STATIONS=(typeof window!=='undefined'&&Array.isArray(window.RainLevels)&&window.RainLevels.length)?window.RainLevels.length:8;
+  const LAST_ROOM=STATIONS-1;
+  const hasFirstTrain=i=>(typeof window!=='undefined'&&window.RainLevels?.[i])?Boolean(window.RainLevels[i].firstTrainSeconds):(i===2||i===LAST_ROOM);
+  const hasReservation=i=>(typeof window!=='undefined'&&window.RainLevels?.[i])?Boolean(window.RainLevels[i].reservation):(i===1||i===6);
   const freshLeaderboard=()=>({
     bestCampaignTime:null,bestTrainLeft:0,cleanClears:0,zeroFallClears:0,
     totalPerfectBeats:0,bestPerfectBeats:0,maxRelayChain:0,totalRelays:0,totalAirRelays:0,
     maxLaunchSpeed:0,totalRescues:0,maxFriendlyHits:0,totalFriendlyHits:0,maxFalls:0,totalFalls:0,
-    bestCollectibles:[0,0,0],collectiblesTotal:[0,0,0],
+    bestCollectibles:Array(STATIONS).fill(0),collectiblesTotal:Array(STATIONS).fill(0),
     perCat:[0,1,2].map(emptyCatStat),recentRuns:[],runStats:freshRunStats()
   });
   const freshSideRecords=()=>({giftToss:null});
   const freshOnlineStats=()=>({version:1,duels:{played:0,wins:0,losses:0,streak:0,bestStreak:0,byGame:{}},recoilHits:0,recoilShields:0,coopClears:0,awardsEarned:[]});
-  const fresh=()=>({version:1,unlocked:0,run:null,records:[null,null,null],journeys:0,lastTicket:null,
+  const fresh=()=>({version:1,unlocked:0,run:null,records:Array(STATIONS).fill(null),journeys:0,lastTicket:null,
     prefs:{volume:0.45,mute:false,reduced:window.matchMedia('(prefers-reduced-motion: reduce)').matches,touch:false},
     leaderboard:freshLeaderboard(),sideRecords:freshSideRecords()});
 
@@ -4736,8 +5408,8 @@ window.GiftTossRenderer=GiftTossRenderer;
     d.totalFriendlyHits=clampInt(raw.totalFriendlyHits);
     d.maxFalls=clampInt(raw.maxFalls);
     d.totalFalls=clampInt(raw.totalFalls);
-    if(Array.isArray(raw.bestCollectibles))d.bestCollectibles=[0,1,2].map(i=>clampInt(raw.bestCollectibles[i],100));
-    if(Array.isArray(raw.collectiblesTotal))d.collectiblesTotal=[0,1,2].map(i=>clampInt(raw.collectiblesTotal[i],100));
+    if(Array.isArray(raw.bestCollectibles))d.bestCollectibles=Array.from({length:STATIONS},(_,i)=>clampInt(raw.bestCollectibles[i],100));
+    if(Array.isArray(raw.collectiblesTotal))d.collectiblesTotal=Array.from({length:STATIONS},(_,i)=>clampInt(raw.collectiblesTotal[i],100));
     if(Array.isArray(raw.perCat)){
       d.perCat=[0,1,2].map(i=>{
         const src=isPlainObj(raw.perCat[i])?raw.perCat[i]:{};
@@ -4777,14 +5449,25 @@ window.GiftTossRenderer=GiftTossRenderer;
     return d;
   }
   function checked(a){
-    if(!a||a.version!==1||!integer(a.unlocked,2)||!integer(a.journeys,10000000)||!Array.isArray(a.records)||a.records.length!==3)throw Error('存档格式或版本不兼容');
+    if(!isPlainObj(a)||a.version!==1||!integer(a.unlocked,LAST_ROOM)||!integer(a.journeys,10000000)||!Array.isArray(a.records)||(a.records.length!==3&&a.records.length!==STATIONS))throw Error('存档格式或版本不兼容');
     if(!a.prefs||!Number.isFinite(a.prefs.volume)||a.prefs.volume<0||a.prefs.volume>1||['mute','reduced','touch'].some(k=>typeof a.prefs[k]!=='boolean'))throw Error('设置数据不完整');
     if(a.run!==null&&(!a.run||!integer(a.run.room,a.unlocked)||!Array.isArray(a.run.results)||a.run.results.length!==a.run.room||!a.run.results.every(validResult)))throw Error('检查点数据不完整');
     if(a.records.some(r=>r!==null&&(!validResult(r)||!integer(r.wins,10000000)||typeof r.clean!=='boolean'||typeof r.saved!=='boolean')))throw Error('车票数据无效');
-    if(a.lastTicket!==null&&(!Array.isArray(a.lastTicket)||a.lastTicket.length!==3||!a.lastTicket.every(validResult)))throw Error('通关票据无效');
-    a.leaderboard=normalizeLeaderboard(a.leaderboard);
-    a.sideRecords=normalizeSideRecords(a.sideRecords);
-    return a;
+    if(a.lastTicket!==null&&(!Array.isArray(a.lastTicket)||(a.lastTicket.length!==3&&a.lastTicket.length!==STATIONS)||!a.lastTicket.every(validResult)))throw Error('通关票据无效');
+    const wasLegacy=a.records.length===3;
+    const records=Array.from({length:STATIONS},(_,i)=>i<a.records.length?a.records[i]:null);
+    let unlocked=a.unlocked;
+    if(wasLegacy&&a.records[2]!==null&&LAST_ROOM>=3)unlocked=Math.max(unlocked,3);
+    return {
+      ...a,
+      unlocked,
+      records,
+      lastTicket:a.lastTicket===null?null:a.lastTicket.slice(),
+      run:a.run===null?null:{room:a.run.room,results:a.run.results.slice()},
+      prefs:{volume:a.prefs.volume,mute:a.prefs.mute,reduced:a.prefs.reduced,touch:a.prefs.touch},
+      leaderboard:normalizeLeaderboard(a.leaderboard),
+      sideRecords:normalizeSideRecords(a.sideRecords)
+    };
   }
   let key=KEY, state=fresh(), issue='', previous=null, roomMemory=null, onlineStatsMemory=null;
 
@@ -4822,22 +5505,25 @@ window.GiftTossRenderer=GiftTossRenderer;
   function ticket(result,station) {
     if (!validResult(result)) throw Error('车票数据无效');
     return {time:result.time,damage:result.damage,rescues:result.rescues,
-      firstTrain:station===2 && result.firstTrain,reservation:station===1 && result.reservation===true};
+      firstTrain:hasFirstTrain(station) && result.firstTrain,reservation:hasReservation(station) && result.reservation===true};
   }
   function entry(room,results) {
-    if (!integer(room,2) || !Array.isArray(results) || results.length!==room) throw Error('站台入口无效');
+    if (!integer(room,LAST_ROOM) || !Array.isArray(results) || results.length!==room) throw Error('站台入口无效');
     return {version:1,room,results:results.map(ticket)};
   }
   function soloEntry() {
     if (state.run) return entry(state.run.room,state.run.results);
-    if (state.lastTicket) return entry(2,state.lastTicket.slice(0,2));
+    if (state.lastTicket) {
+      const target=Math.min(LAST_ROOM,state.lastTicket.length-1);
+      return entry(target,state.lastTicket.slice(0,target));
+    }
     return null;
   }
   function roomRecord(v) {
     if (!v || v.version!==1 || v.entry?.version!==1) throw Error('联机检查点格式无效');
     const base=entry(v.entry.room,v.entry.results);
-    if (v.finalTicket!==null && base.room!==2) throw Error('终点车票数据无效');
-    return {version:1,entry:base,finalTicket:v.finalTicket===null?null:ticket(v.finalTicket,2)};
+    if (v.finalTicket!==null && base.room!==LAST_ROOM && base.room!==2) throw Error('终点车票数据无效');
+    return {version:1,entry:base,finalTicket:v.finalTicket===null?null:ticket(v.finalTicket,base.room)};
   }
   function readRoom() {
     if (roomMemory?.volatile) return roomMemory.value;
@@ -4849,7 +5535,7 @@ window.GiftTossRenderer=GiftTossRenderer;
   function fromWorld(world) {
     if (!Array.isArray(world.results) || world.results.length!==world.roomIndex+(world.completed?1:0)) throw Error('房间检查点不完整');
     const base=entry(world.roomIndex,world.results.slice(0,world.roomIndex));
-    return roomRecord({version:1,entry:base,finalTicket:world.completed?world.results[2]:null});
+    return roomRecord({version:1,entry:base,finalTicket:world.completed?world.results[world.roomIndex]:null});
   }
   function saveRoom(value) {
     const prepared=roomRecord(value);
@@ -4882,7 +5568,7 @@ window.GiftTossRenderer=GiftTossRenderer;
     state.leaderboard=lb;
     if(r.damage===0)lb.cleanClears++;
     lb.totalRescues+=clampInt(r.rescues);
-    if(i===2&&Number.isFinite(r.trainLeft)&&r.trainLeft>=0){
+    if(hasFirstTrain(i)&&Number.isFinite(r.trainLeft)&&r.trainLeft>=0){
       lb.bestTrainLeft=Math.max(lb.bestTrainLeft,clampNum(r.trainLeft,3600));
     }
     const s=isPlainObj(r.stats)?r.stats:null;
@@ -4903,7 +5589,7 @@ window.GiftTossRenderer=GiftTossRenderer;
         lb.runStats.falls+=fl;
         lb.runStats.friendlyHits+=fh;
       }
-      if(i>=0&&i<3){
+      if(i>=0&&i<STATIONS){
         lb.bestCollectibles[i]=Math.max(lb.bestCollectibles[i],clampInt(s.collectibles,100));
         if(s.collectiblesTotal!==undefined)lb.collectiblesTotal[i]=Math.max(lb.collectiblesTotal[i],clampInt(s.collectiblesTotal,100));
       }
@@ -4916,7 +5602,7 @@ window.GiftTossRenderer=GiftTossRenderer;
         });
       }
     }
-    if(!practice&&i===2&&Array.isArray(results)&&results.length===3){
+    if(!practice&&i===LAST_ROOM&&Array.isArray(results)&&results.length===STATIONS){
       const totalTime=results.reduce((a,x)=>a+x.time,0);
       const totalDmg=results.reduce((a,x)=>a+x.damage,0);
       const totalResc=results.reduce((a,x)=>a+x.rescues,0);
@@ -4936,7 +5622,7 @@ window.GiftTossRenderer=GiftTossRenderer;
   }
 
   function finish(i,r,practice){
-    if(!validResult(r))throw Error('无效结算');
+    if(!integer(i,LAST_ROOM)||!validResult(r))throw Error('无效结算');
     const cleanRes={time:r.time,damage:r.damage,rescues:r.rescues,firstTrain:!!r.firstTrain,...(r.reservation===true?{reservation:true}:{})};
     const old=state.records[i];
     state.records[i]={time:Math.min(cleanRes.time,old?.time??Infinity),damage:cleanRes.damage,rescues:cleanRes.rescues,
@@ -4944,8 +5630,8 @@ window.GiftTossRenderer=GiftTossRenderer;
     let completedResults=null;
     if(!practice){
       const results=[...(state.run?.results||[]),cleanRes];
-      state.unlocked=Math.max(state.unlocked,Math.min(2,i+1));
-      if(i===2){completedResults=results;state.lastTicket=results;state.journeys++;state.run=null;}
+      state.unlocked=Math.max(state.unlocked,Math.min(LAST_ROOM,i+1));
+      if(i===LAST_ROOM){completedResults=results;state.lastTicket=results;state.journeys++;state.run=null;}
       else{state.run={room:i+1,results};}
     }
     applyLeaderboardStats(i,r,completedResults,practice);
@@ -5311,6 +5997,7 @@ window.GiftTossRenderer=GiftTossRenderer;
  const hasGiftToss=()=>typeof window.GiftTossGame==='function'&&typeof window.GiftTossRenderer==='function';
  const TUT_KEY='mee-yao.tutorial.v1';
  const SCHEME_KEY='mee-yao.keyScheme';
+ const TOTAL_ROOMS=RainLevels.length,LAST_ROOM=TOTAL_ROOMS-1;
  let sim=null,render,mode='home',dialogName='',practice=false,selectedRoom=0,commandCat=0,tabFromKey=false,last=0,debt=0,lastHud=0,toastUntil=0,flashTimer=0,summary=null,lastCampaign=[],celebrateTime=0,transitionTimer=0;
  let held={},pendingImport=null,focusBefore=null,manualTab='',ticketTab='speed';
  let gtSim=null,gtRender=null,gtCat=0,gtFinishSaved=false,gtAimDrag=null,gtInput={up:false,down:false,throwHeld:false};
@@ -5340,7 +6027,7 @@ window.GiftTossRenderer=GiftTossRenderer;
   if(getKeyScheme()!=='wasd')return str;
   return String(str).replace(/←\s*→\s*或\s*A\s*D|←\s*→（或\s*A\s*D）|←\s*→|←\/→/g,m=>m.includes('（')?'A D（或 ← →）':m.includes('或')?'A D 或 ← →':(m.includes('/')?'A/D':'A D'));
  }
- const TOKEN_RE=/(\[[^\]]+\]|←\s*→|←\/→|A\s*D|A\/D|空格|Shift|Tab|「(?:[123]\s+(?:Goldie|Bailey|Boss)|[^」]{1,4})」|\b(?:Goldie|Bailey|Boss)\b|(?<!\d)(?:[123](?=\s*(?:选|切|→)|、(?=[23])|\/(?=[23]))|(?<=1\/2\/)3|(?<=1\/)2(?=\/3)|(?<=1、2、)3)|(?<=[\s，。、：；/（(]|^)(?:J|K|E)(?=[\s，。！：；/）)]|$))/g;
+ const TOKEN_RE=/(\[[^\]]+\]|←\s*→|←\/→|A\s*D|A\/D|空格|Shift|Tab|「(?:[123]\s+(?:Goldie|Bailey|Boss)|[^」]{1,4})」|\b(?:Goldie|Bailey|Boss)\b|(?<!\d)(?:[123](?=\s*(?:选|切|→)|、(?=[23])|\/(?=[23](?!\s*核)))|(?<=1\/2\/)3|(?<=1\/)2(?=\/3(?!\s*核))|(?<=1、2、)3)|(?<=[\s，。、：；/（(]|^)(?:J|K|E)(?=[\s，。！：；/）)]|$))/g;
  function formatKeysHtml(str){
   const s=adaptKeysText(str);
   let out='',lastIdx=0,m;
@@ -5472,10 +6159,10 @@ window.GiftTossRenderer=GiftTossRenderer;
   home.hidden=true;play.hidden=false;if(giftSection)giftSection.hidden=true;
   document.body.classList.remove('in-gift-toss');document.body.classList.add('in-game');
   if(!render)render=new RainRenderer($('game'));
-  sim=new RainGame(i,onGameEvent);if(i===2&&!practice&&save.data.run?.results?.[1]?.reservation)sim.setTrainBonus(9);last=performance.now();debt=0;toastUntil=0;$('toast').classList.remove('on');
+  sim=new RainGame(i,onGameEvent);if(RainLevels[i]?.firstTrainSeconds&&i>0&&!practice&&save.data.run?.results?.[i-1]?.reservation)sim.setTrainBonus(9);last=performance.now();debt=0;toastUntil=0;$('toast').classList.remove('on');
   const isTut=i===-1;$('skip-tutorial').hidden=!isTut;$('stage').classList.toggle('has-tut',isTut);
   const tName=roomTitle(sim.level);
-  text('room-count',isTut?'启程教学 · 00/03':(replay?'重游 · ':'雪夜车站 · ')+(i+1)+'/3');text('room-name',tName);hud();render.draw(sim,0,{reducedMotion:isReduced(),touch:isTouch()});
+  text('room-count',isTut?'启程教学 · 00/0'+TOTAL_ROOMS:(replay?'重游 · ':'雪夜车站 · ')+(i+1)+'/'+TOTAL_ROOMS);text('room-name',tName);hud();render.draw(sim,0,{reducedMotion:isReduced(),touch:isTouch()});
   const stepsHtml=(sim.level.walkthrough||[]).map((w,idx)=>'<div class="brief-step"><b>'+(idx+1)+'</b><span>'+formatKeysHtml(w.text.replace(/^\d+\/\d+\s+/,''))+'</span></div>').join('');
   const acts=isTut
     ?button('go','进入教学站　→','primary')+button('skip-tutorial','跳过教学，直接第一站')+button('home','主菜单')
@@ -5489,7 +6176,14 @@ window.GiftTossRenderer=GiftTossRenderer;
    $('skip-tutorial').hidden=true;$('tutorial-bar').hidden=true;if(stageBubble)stageBubble.hidden=true;
    audio.play('depart');
    const tr=$('stage-transition');
-   tr.querySelectorAll('.tr-step').forEach(node=>{const st=Number(node.dataset.st);node.classList.toggle('done',st<nextIndex);node.classList.toggle('cur',st===nextIndex);});
+   const track=tr.querySelector('.tr-track');
+   if(track){
+     track.innerHTML=[-1,...RainLevels.map((_,idx)=>idx)].map(st=>{
+       const lbl=st<0?'00':'0'+(st+1);
+       const cls='tr-step'+(st<nextIndex?' done':st===nextIndex?' cur':'');
+       return '<span class="'+cls+'" data-st="'+st+'">'+lbl+'</span>';
+     }).join('');
+   }
    text('tr-kicker',nextIndex===0?'教学完成 · 即将进站 STATION 01':'下一站 · STATION 0'+(nextIndex+1));
    text('tr-title',roomTitle(target));text('tr-sub',target.objective);
    tr.hidden=false;
@@ -5512,16 +6206,16 @@ window.GiftTossRenderer=GiftTossRenderer;
      mode='celebrate';celebrateTime=0;clearInput();if(stageBubble)stageBubble.hidden=true;
      return;
    }
-   const trainLeftVal=Number.isFinite(payload.trainLeft)?payload.trainLeft:(selectedRoom===2&&sim?sim.trainLeft:undefined);
+   const trainLeftVal=Number.isFinite(payload.trainLeft)?payload.trainLeft:(Boolean(RainLevels[selectedRoom]?.firstTrainSeconds)&&sim?sim.trainLeft:undefined);
    const statsVal=payload.stats||sim?.stats||undefined;
-   const r={time:Number(payload.time),damage:payload.damage|0,rescues:payload.rescues|0,firstTrain:selectedRoom===2&&!!payload.firstTrain,reservation:payload.reservation===true};
+   const r={time:Number(payload.time),damage:payload.damage|0,rescues:payload.rescues|0,firstTrain:Boolean(RainLevels[selectedRoom]?.firstTrainSeconds)&&!!payload.firstTrain,reservation:payload.reservation===true};
    const rSave={...r,...(trainLeftVal!==undefined?{trainLeft:trainLeftVal}:{}),...(statsVal?{stats:statsVal}:{})};
    summary=r;if(!practice)lastCampaign=[...save.data.run.results,r];
    if(!save.finish(selectedRoom,rSave,practice))notify(save.issue);
    mode='celebrate';celebrateTime=0;clearInput();if(stageBubble)stageBubble.hidden=true;
  }
  function result(){
-  const isEnd=selectedRoom===2&&!practice,rs=isEnd?lastCampaign:[summary];
+  const isEnd=selectedRoom===LAST_ROOM&&!practice,rs=isEnd?lastCampaign:[summary];
   const sum=(k)=>rs.reduce((a,r)=>a+r[k],0);
   const r=summary;
   let badgesHtml='';if(sum('damage')===0)badgesHtml+='<span class="medal">全员无伤</span>';if(r.firstTrain)badgesHtml+='<span class="medal">赶上首班</span>';if(sum('rescues')>0)badgesHtml+='<span class="medal">一个也没落下</span>';
@@ -5537,8 +6231,8 @@ window.GiftTossRenderer=GiftTossRenderer;
    el.setAttribute('aria-label',names[i]+'，'+hp+'颗心，'+meta+'，切换角色');
   });
   text('context',sim.prompt||'');$('context').hidden=!sim.prompt;
-  $('trainbar').hidden=selectedRoom!==2;
-  if(selectedRoom===2)text('trainbar',sim.firstTrain?'首班发车　'+displayTime(Math.ceil(sim.trainLeft)):'下一班 · 等候登车');
+  $('trainbar').hidden=!RainLevels[selectedRoom]?.firstTrainSeconds;
+  if(RainLevels[selectedRoom]?.firstTrainSeconds)text('trainbar',sim.firstTrain?'首班发车　'+displayTime(Math.ceil(sim.trainLeft)):'下一班 · 等候登车');
   const touch=isTouch();
   const tutBar=$('tutorial-bar');
   $('stage').classList.toggle('has-tut',Boolean(sim.isTutorial));
@@ -5655,7 +6349,12 @@ window.GiftTossRenderer=GiftTossRenderer;
  const roomTips=[
  ['第一棒：按 3 选起点右侧的 Boss，按 K 面对 Goldie 接招。按 1 切回 Goldie，再按 J 横扫。触屏可用头像以及「接」「击」键。','用 1/2/3 选接收者，移动调整朝向，K 压低身体。切换后接招仍保持。','等桥板固定，再把队友和芯片带到出口，按 E。'],
  ['检票通道有两条路线。Bailey 擅长贴地滑过低处，也能借同伴一击跃向高台。','先检查低槽的手闸和高处抓点，再决定走维修通道还是检修梯。','白漆檐口可以抓取，已开启的通路可供另外两只猫通过。'],
- ['月台要同时压住两块板。让 Boss 站中间，两侧同伴分别面向它接招。','按 Tab 暂停布置。Boss 的声浪会向两侧推动范围内目标。也可以用配重代替猫。','错过首班仍可过关。桥锁定后让三只猫和芯片一起登车。']
+ ['月台要同时压住两块板。让 Boss 站中间，两侧同伴分别面向它接招。','按 Tab 暂停布置。Boss 的声浪会向两侧推动范围内目标。也可以用配重代替猫。','错过首班仍可过关。桥锁定后让三只猫和芯片一起登车。'],
+ ['冰面摩擦力较低，注意刹车与起跳时机。先踩左台弹簧礼盒上高架冰檐拉闸。','过前桥踩亮调车中继桩，团灭时会从此处满血复活并保留前桥。','低槽铁栅仅 Bailey 滑铲可通过，拉动总闸后乘梯上桥并避开扫描闸。'],
+ ['机甲护盾开启时普通出招无效！跃上左右高台按 E 拉蒸汽泄压阀可破盾 6 秒。','进阶技巧：用接力飞猫（K+J）直接撞向机甲，无视护盾直扣一核！','低空光束可跳上高台或按 E 钻地下检修道躲避；地面震波及时按空格跳起。'],
+ ['先乘水平缆车进入中庭点亮检查桩，再搭垂直电梯登上阳台拉开钟摆锁扣。','冰晶回廊有双钟铃板：分别让两只猫借弹簧礼盒跃上左右高台同时踩住。','安全网下方两端均有梯子，意外掉下随时按 E 返回。'],
+ ['听到狂风预警立即按 K 接招稳姿，以免被吹下站台！','低槽铁栅由 Bailey 滑穿开启风挡信号闸；后段推冰箱压锁扣或上高檐拉直通闸。','出口前的检票线会让芯片触发 +9 秒终局末班车加时。'],
+ ['霜岚除雪巨兽共 4 核！冲锋撞边或拉左右紧急制动阀都会破盾暴露核心。','也可用接力飞猫直撞破核！第 3 阶段狂风来袭时记得按 K 稳住身位。','击破巨兽后终局桥放下，在末班车倒计时内携芯片全员登车。']
  ];
  function help(tab=manualTab||(isTouch()?'touch':'kb')){
   const wasHelp=dialogName==='help';
@@ -5691,7 +6390,7 @@ window.GiftTossRenderer=GiftTossRenderer;
  function pause(){
   if(mode!=='play')return;
   const lvl=sim?.level||RainLevels[selectedRoom];
-  const stageBadge=(selectedRoom===-1?'启程教学':'第 '+(selectedRoom+1)+'/3 站')+' · 用时 '+displayTime(sim?.time||0);
+  const stageBadge=(selectedRoom===-1?'启程教学':'第 '+(selectedRoom+1)+'/'+TOTAL_ROOMS+' 站')+' · 用时 '+displayTime(sim?.time||0);
   open('pause','行动暂停',
    '<span class="pause-meta">'+stageBadge+'</span><p>'+esc(roomTitle(lvl))+(selectedRoom===-1?' · 热身教学关卡，可直接跳过进入第一站。':' · 检查点存于房间入口，随时可重开本房或回主菜单。')+'</p>'+
    '<div class="actions">'+button('go','继续行动','primary')+'</div>'+
@@ -5702,7 +6401,10 @@ window.GiftTossRenderer=GiftTossRenderer;
  function stepDone(id){
   if(!sim)return false;
   if(sim.isTutorial)return ({move:sim.tutorialStep>=1,switch:sim.tutorialStep>=2,brace:sim.tutorialStep>=3,relay:sim.tutorialStep>=4,treat:sim.cleared})[id]||false;
-  if(['brace','launch','route','lever','duet','wave'].includes(id))return !!sim.gates.bridge;
+  if(id==='gate1')return !!sim.gates.gate1;
+  if(id==='checkpoint')return !!sim.checkpointId;
+  if(id==='boss')return !sim.boss||sim.boss.state==='defeated';
+  if(['brace','launch','route','lever','duet','wave','twin','bridge'].includes(id))return !!sim.gates.bridge;
   return id==='exit'?!!sim.cleared:false;
  }
  function hints(){
@@ -5768,7 +6470,7 @@ window.GiftTossRenderer=GiftTossRenderer;
      '<div class="honor-kpi is-aqua"><small>零落水过站</small><strong>'+zf+' 次</strong></div>'+
      '<div class="honor-kpi"><small>Boss 第2拍神声浪</small><strong>'+pb+' 次'+(bestPb?'（单站 '+bestPb+'）':'')+'</strong></div>'+
     '</div>'+
-    (hasAny?(runs?'<div class="honor-list">'+runs+'</div>':'<div class="honor-list">'+RainLevels.map((l,i)=>'<div class="honor-row"><span>0'+(i+1)+' '+esc(roomTitle(l))+' 礼盒收集</span><strong>'+(lb.bestCollectibles?.[i]|0)+(lb.collectiblesTotal?.[i]?' / '+lb.collectiblesTotal[i]:'')+'</strong></div>').join('')+'</div>')
+    (hasAny?(runs?'<div class="honor-list">'+runs+'</div>':'<div class="honor-list is-grid">'+RainLevels.map((l,i)=>'<div class="honor-row"><span>0'+(i+1)+' '+esc(roomTitle(l))+'</span><strong>'+(lb.bestCollectibles?.[i]|0)+(lb.collectiblesTotal?.[i]?' / '+lb.collectiblesTotal[i]:'')+'</strong></div>').join('')+'</div>')
     :'<div class="honor-empty">尚未解锁丝滑操作纪录。<br>在任意雪夜站台保持零伤/零落水过关，或用 Boss 踩准第 2 拍声浪即可点亮。</div>');
   }else if(ticketTab==='coop'){
    const chain=lb.maxRelayChain|0,air=lb.totalAirRelays|0,rescues=lb.totalRescues|0,relays=lb.totalRelays|0,spd=Math.round(lb.maxLaunchSpeed||0);
@@ -5827,7 +6529,7 @@ window.GiftTossRenderer=GiftTossRenderer;
   const d=save.data,p=d.prefs,vol=Math.round(p.volume*100);
   const slotName=save.inCopy?'联机副本':'单人原档';
   const progName=d.run?roomTitle(RainLevels[d.run.room]):(d.journeys?'全线已完成':'尚未出发');
-  const summaryHtml='<div class="save-summary"><div><small>当前档案槽</small><strong>'+slotName+'</strong></div><div><small>最近检查点</small><strong>'+esc(progName)+'</strong></div><div><small>已解锁站台</small><strong>'+(d.unlocked+1)+' / 3 站</strong></div><div><small>雪夜广播</small><strong>'+d.journeys+' 次</strong></div></div>';
+  const summaryHtml='<div class="save-summary"><div><small>当前档案槽</small><strong>'+slotName+'</strong></div><div><small>最近检查点</small><strong>'+esc(progName)+'</strong></div><div><small>已解锁站台</small><strong>'+(d.unlocked+1)+' / '+TOTAL_ROOMS+' 站</strong></div><div><small>雪夜广播</small><strong>'+d.journeys+' 次</strong></div></div>';
   open('prefs','设置与存档',
    summaryHtml+
    '<label class="setting">音量<span class="setting-ctrl"><span id="volume-val" class="setting-val">'+vol+'%</span><input type="range" id="volume" min="0" max="100" value="'+vol+'"></span></label>'+
@@ -5890,7 +6592,7 @@ window.GiftTossRenderer=GiftTossRenderer;
    pendingImport=await f.text();
    const parsed=JSON.parse(pendingImport);
    const sizeKb=(Math.max(1,Math.round(f.size/102.4))/10).toFixed(1)+' KB';
-   const validMeta=parsed&&parsed.version===1&&Number.isInteger(parsed.unlocked)&&parsed.unlocked>=0&&parsed.unlocked<=2;
+   const validMeta=parsed&&parsed.version===1&&Number.isInteger(parsed.unlocked)&&parsed.unlocked>=0&&parsed.unlocked<=LAST_ROOM;
    const roomLbl=validMeta?(parsed.run&&Number.isInteger(parsed.run.room)&&RainLevels[parsed.run.room]?roomTitle(RainLevels[parsed.run.room]):'无进行中检查点'):'格式待校验';
    const journeys=Number.isInteger(parsed?.journeys)&&parsed.journeys>=0?parsed.journeys:0;
    open('import-confirm','恢复这个存档？','<p>确认后将采用备份中的站台、纪录和设置，并返回主菜单。</p><div class="import-preview" id="import-preview"></div><div class="actions">'+button('prefs','取消','secondary')+button('accept-import','恢复备份','primary')+'</div>',{kicker:'导入确认'});
@@ -5904,7 +6606,7 @@ window.GiftTossRenderer=GiftTossRenderer;
     };
     addRow('备份文件',`${f.name}（${sizeKb}）`);
     if(validMeta){
-     addRow('解锁进度',`已解锁 ${parsed.unlocked+1}/3 站 · 全线 ${journeys} 次`);
+     addRow('解锁进度',`已解锁 ${parsed.unlocked+1}/${TOTAL_ROOMS} 站 · 全线 ${journeys} 次`);
      addRow('检查点',roomLbl);
     }else{
      addRow('格式提示','版本或字段异常，点击确认将执行严格校验');
@@ -7251,7 +7953,7 @@ window.GiftTossRenderer=GiftTossRenderer;
     el('net-import').hidden = !coop;
   }
   function copySummary(value) {
-    const title = value.finalTicket ? '三站通关车票' : roomTitle(RainLevels[value.entry.room]) + '入口及此前车票';
+    const title = value.finalTicket ? (RainLevels.length + ' 站通关车票') : roomTitle(RainLevels[value.entry.room]) + '入口及此前车票';
     return '复制' + title + '到独立单人副本，保留单人原档。' + (RainSave.hasCopy ? '已有联机副本会被替换。' : '');
   }
   function beginCopy(value) {
@@ -7779,7 +8481,7 @@ window.GiftTossRenderer=GiftTossRenderer;
     }
     frameHandle = requestAnimationFrame(draw);
   }
-  const nums = ['一', '二', '三'];
+  const nums = ['一', '二', '三', '四', '五', '六', '七', '八'];
   const KEY_RE = /(\[[^\]]+\]|←\s*→|←\/→|A\s*D|A\/D|空格|Shift|Tab|「(?:[123]\s+(?:Goldie|Bailey|Boss)|[^」]{1,4})」|\b(?:Goldie|Bailey|Boss)\b|(?<!\d)(?:[123](?=\s*(?:选|切|→)|、(?=[23])|\/(?=[23]))|(?<=1\/2\/)3|(?<=1\/)2(?=\/3)|(?<=1、2、)3)|(?<=[\s，。、：；/（(]|^)(?:J|K|E)(?=[\s，。！：；/）)]|$))/g;
   function renderNetObjective(objEl, mission) {
     const adapted = adaptKeys(mission);
@@ -7874,7 +8576,7 @@ window.GiftTossRenderer=GiftTossRenderer;
       });
     }
 
-    el('net-trainbar').hidden = world.roomIndex !== 2 || world.completed;
+    el('net-trainbar').hidden = !RainLevels[world.roomIndex]?.firstTrainSeconds || world.completed;
     if (!el('net-trainbar').hidden) {
       label('net-trainbar', currentSim.firstTrain ? '首班发车 ' + displayTime(Math.ceil(currentSim.trainLeft)) : '下一班 · 等候登车');
     }
@@ -8044,9 +8746,9 @@ window.GiftTossRenderer=GiftTossRenderer;
   }
   function finishPanel() {
     label('net-dlg-title', '雪夜全线广播已送达');
-    panel.append(node('p', '三只猫和电台录音芯片搭上了雪夜末班车，全部三站协作通关。'));
+    panel.append(node('p', '三只猫和电台录音芯片搭上了雪夜末班车，全部 ' + RainLevels.length + ' 站（含双 Boss 战）协作通关。'));
     if (state.world.results?.length) {
-      const list = node('ol', undefined, 'net-finish-list');
+      const list = node('ol', undefined, 'net-finish-list' + (state.world.results.length > 4 ? ' is-grid' : ''));
       state.world.results.forEach((r, i) => list.append(node('li', roomTitle(RainLevels[i]) + ' · ' + displayTime(r.time || 0) + '（受伤 ' + (r.damage | 0) + '）')));
       panel.append(list);
     }
