@@ -270,6 +270,17 @@ h1 span { display: block; font-size: .56em; letter-spacing: .08em; color: var(--
   transition: transform 150ms var(--ease);
 }
 .menu-actions svg { color: #c9d6d8; }
+#tutorial-btn[data-tut-pending="true"]::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 8px rgba(246, 196, 109, .75);
+  flex: none;
+}
+#gift-toss-btn { color: var(--aqua); }
+#gift-toss-btn svg { color: var(--aqua); }
 @media(hover:hover) and (pointer:fine) {
   #start:hover, .primary:hover { background: var(--gold-hi); transform: translateY(-1px); }
   #start:hover svg { transform: translateX(3px); }
@@ -656,7 +667,7 @@ canvas { width: 100%; height: 100%; display: block; }
   font-weight: 700;
 }
 .key-scheme-btn[aria-pressed=true] { border-color: var(--gold); color: var(--gold); background: #26251d; }
-#hint { color: var(--aqua); text-decoration: underline; }
+#solo-mute[aria-pressed=true] { border-color: var(--red-line); color: var(--red); background: var(--red-bg); }
 kbd {
   border: 1px solid #43535f;
   background: #1c2d39;
@@ -1718,12 +1729,23 @@ body.in-live-room #online { max-width: none; padding: 0; }
   background: #132533;
   border: 1px solid var(--line);
   color: var(--text-soft);
+  font: inherit;
   font-size: 12.5px;
+  line-height: 1.3;
+  transition: border-color 140ms var(--ease), background-color 140ms var(--ease), transform 110ms var(--ease);
 }
+.net-seat-pill:disabled { opacity: 1; cursor: default; }
 .net-seat-pill.is-me { border-color: var(--gold); background: #2c281f; color: #fff4dd; font-weight: 650; }
-.net-seat-pill.is-ai { opacity: .88; }
+.net-seat-pill.is-pilot { border-color: var(--aqua); background: rgba(20, 48, 56, .92); color: #e8fffb; }
+.net-seat-pill.is-home { border-style: dashed; border-color: rgba(246, 196, 109, .62); }
+.net-seat-pill.is-ai { opacity: .92; }
+.net-seat-pill.is-switchable { cursor: pointer; border-color: rgba(142, 219, 210, .42); }
+.net-seat-pill.is-switchable:hover { background: #1d3647; border-color: var(--aqua); transform: translateY(-1px); }
+.net-seat-pill.is-switchable:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .net-seat-pill .hearts { color: #ffba82; }
 .net-seat-pill .chip-dot { color: var(--gold); font-weight: 800; }
+.net-seat-actions { display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end; align-items: center; }
+#net-panel .net-seat-actions > .online-btn { font-size: 12px; min-height: 32px; padding: .28em .72em; }
 .net-bottom-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .net-keys {
   display: flex;
@@ -2343,7 +2365,7 @@ body.touch-on .net-keys { display: none; }
 <div id="stage"><canvas id="game" tabindex="0" width="960" height="540" aria-label="雪夜车站游戏画面">请使用支持 Canvas 的浏览器。</canvas><div id="stage-bubble" class="stage-bubble" hidden aria-live="polite" aria-atomic="true"></div><span id="trainbar" hidden></span><span id="context" hidden></span><div id="rhythm" hidden aria-label="第二拍发声浪更远"><small>雪夜节拍</small><i></i><i></i><i></i></div><div id="tutorial-bar" hidden aria-live="polite"></div><div id="toast" role="status" aria-live="polite" aria-atomic="true"></div><div id="stage-transition" hidden aria-live="polite" aria-atomic="true"><div class="tr-track"><span class="tr-step" data-st="-1">00</span><span class="tr-step" data-st="0">01</span><span class="tr-step" data-st="1">02</span><span class="tr-step" data-st="2">03</span></div><small id="tr-kicker">NEXT STATION</small><strong id="tr-title"></strong><p id="tr-sub"></p></div></div>
 <div class="deck"><div id="crew" aria-label="切换角色"></div><div class="clock"><small>行动用时</small><strong id="clock">00:00</strong></div></div>
 <div id="touch" aria-label="触控操作"><div class="joy-zone" id="solo-joy" aria-label="移动摇杆"><div class="joy-base"><div class="joy-ring"></div><button class="joy-dir joy-left" type="button" data-key="left" aria-label="向左">◀</button><button class="joy-dir joy-right" type="button" data-key="right" aria-label="向右">▶</button><div class="joy-stick"></div></div></div><div class="act-pad" aria-label="动作按键"><button class="act-btn act-dash" type="button" data-key="dash">冲</button><button class="act-btn act-jump" type="button" data-key="jump">跳</button><button class="act-btn act-attack" type="button" data-key="attack">击</button><button class="act-btn act-brace" type="button" data-key="brace">接</button><button class="act-btn act-interact" type="button" data-key="interact">互动</button></div></div>
-<div class="keyline"><span class="key-move"><kbd data-move-keys>← →</kbd> 移动</span><span><kbd>空格</kbd> 跳</span><span><kbd>Shift</kbd> 冲</span><span><kbd>J</kbd> 出招</span><span><kbd>K</kbd> 接招</span><span><kbd>E</kbd> 互动</span><span><kbd>1–3</kbd> 换猫</span><span><kbd>Tab</kbd> 布置</span><span class="keyline-tools"><button type="button" id="key-scheme" class="key-scheme-btn" title="切换方向键 / WASD 键位提示" aria-pressed="false">WASD</button><button id="hint">查看提示</button></span></div>
+<div class="keyline"><span class="key-move"><kbd data-move-keys>← →</kbd> 移动</span><span><kbd>空格</kbd> 跳</span><span><kbd>Shift</kbd> 冲</span><span><kbd>J</kbd> 出招</span><span><kbd>K</kbd> 接招</span><span><kbd>E</kbd> 互动</span><span><kbd>1–3</kbd> 换猫</span><span><kbd>Tab</kbd> 布置</span><span class="keyline-tools"><button type="button" id="solo-mute" class="key-scheme-btn" title="切换静音" aria-pressed="false">音效开</button><button type="button" id="key-scheme" class="key-scheme-btn" title="切换方向键 / WASD 键位提示" aria-pressed="false">WASD</button></span></div>
 </section>
 <section id="gift-toss" hidden aria-label="雪夜礼物投递屋">
 <div class="brief gt-brief"><div class="station"><small>圣诞支线 · 60 秒冲分</small><h2>雪夜礼物投递屋</h2></div><div class="gt-stats"><span class="gt-pill"><small>得分</small><strong id="gt-score">0</strong></span><span class="gt-pill"><small>连击</small><strong id="gt-combo">×0</strong></span><span class="gt-pill"><small>风向</small><strong id="gt-wind">微风 0.0</strong></span><span class="gt-pill is-time"><small>剩余</small><strong id="gt-time">01:00</strong></span></div><button class="square plan-pill" id="gt-restart" type="button" title="重开一局">重开</button><button class="square full-pill" id="gt-full" type="button" data-fullscreen-btn aria-pressed="false" title="切换全屏" aria-label="进入全屏">全屏</button><button class="square plan-pill" id="gt-exit" type="button" title="返回主菜单">退出</button></div>
@@ -2354,7 +2376,7 @@ body.touch-on .net-keys { display: none; }
 <section id="online" hidden aria-label="好友房间">
 <header class="radio-bar"><div><div class="net-station-row"><small id="net-station">雪夜私房</small><button id="net-copy-code" type="button" class="online-btn copy-chip" hidden aria-label="复制房间邀请码"><svg aria-hidden="true"><use href="#copyI"/></svg><span>复制邀请码</span></button></div><h2 id="net-title">雪夜联机候车台</h2></div><div class="net-tools"><span id="net-status" role="status" data-state="idle">等待连接</span><button id="net-full" type="button" class="online-btn full-pill" data-fullscreen-btn aria-pressed="false" aria-label="进入全屏">全屏</button><button id="net-back" type="button" class="online-btn">返回主菜单</button></div></header>
 <section id="net-lobby" class="radio-lobby">
-<div class="lobby-copy"><svg class="lobby-mark" aria-hidden="true"><use href="#rail"/></svg><h3>一起赶雪夜末班车</h3><p>各自认领一只猫，穿过三座落雪站台。站台途中随时开启三局两胜 1v1 对决。</p><ul class="lobby-steps"><li>建房生成 6 位邀请码</li><li>各自认领小猫协作闯关</li><li>游乐厅：电台抢拍王 / 重力四子棋 / 猜拳 / 五子棋</li></ul></div>
+<div class="lobby-copy"><svg class="lobby-mark" aria-hidden="true"><use href="#rail"/></svg><h3>一起赶雪夜末班车</h3><p>各自认领一只猫，穿过三座落雪站台。站台途中随时开启三局两胜 1v1 对决。</p><ul class="lobby-steps"><li>建房生成 7 位邀请码，单人也可开房</li><li>空位 AI 可按 1–3 或点下方猫卡随时接管</li><li>游乐厅：电台抢拍王 / 重力四子棋 / 猜拳 / 五子棋</li></ul></div>
 <div class="lobby-forms"><label id="net-origin-label" hidden>建房起点<select id="net-origin" aria-label="建房起点"></select></label><button id="net-create" class="online-btn net-primary">创建好友房</button><div id="net-join-form" role="group" aria-label="使用邀请码加入"><label for="net-code">朋友的邀请码</label><div><input id="net-code" maxlength="12" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="例如：AB12CD" aria-describedby="net-code-hint"><button id="net-join" class="online-btn" type="button">加入房间</button></div><small id="net-code-hint" class="field-hint">不区分大小写，可直接粘贴邀请码</small><p id="net-code-error" class="field-error" role="alert" hidden></p></div><button id="net-resume" class="online-btn" hidden>重新连回上次的座位</button><button type="button" id="net-import" class="online-btn" hidden>将联机检查点转入单人</button><div id="net-copy-confirm" hidden><p id="net-copy-summary"></p><div class="net-actions"><button type="button" class="online-btn" id="net-copy-cancel">取消</button><button type="button" class="online-btn net-primary" id="net-copy-accept">确认复制并进入单人</button></div></div></div></section>
 <p id="net-message" class="net-message" role="status" aria-live="polite" aria-atomic="true" hidden></p>
 <section id="net-room" hidden aria-label="联机站台">
@@ -2366,7 +2388,7 @@ body.touch-on .net-keys { display: none; }
 </div>
 <div class="net-bottom"><span id="net-crew"></span><div class="net-bottom-actions"><button id="net-hint-btn" type="button" class="online-btn">通关提示</button><button id="net-tools-btn" type="button" class="online-btn" aria-expanded="false">队伍 / 挑战</button></div></div>
 <div id="net-controls" aria-label="联机触屏按键"><div class="joy-zone" id="net-joy" aria-label="移动摇杆"><div class="joy-base"><div class="joy-ring"></div><button class="joy-dir joy-left" type="button" data-control="left" aria-label="向左">◀</button><button class="joy-dir joy-right" type="button" data-control="right" aria-label="向右">▶</button><button class="joy-dir joy-down" type="button" data-control="down" aria-label="向下">↓</button><div class="joy-stick"></div></div></div><div class="act-pad" aria-label="联机动作按键"><button class="act-btn act-dash" type="button" data-control="dash">冲</button><button class="act-btn act-jump" type="button" data-control="jump">跳</button><button class="act-btn act-attack" type="button" data-control="attack">击</button><button class="act-btn act-brace" type="button" data-control="brace">接</button><button class="act-btn act-interact" type="button" data-control="interact">互动</button></div></div>
-<p class="net-keys"><span><kbd data-move-keys>← →</kbd> 移动</span><span><kbd>空格</kbd> 跳</span><span><kbd>Shift</kbd> 短扑</span><span><kbd>J</kbd> 出招</span><span><kbd>K</kbd> 接招</span><span><kbd>E</kbd> 互动</span><span><kbd>Esc</kbd> 队伍</span></p>
+<p class="net-keys"><span><kbd data-move-keys>← →</kbd> 移动</span><span><kbd>空格</kbd> 跳</span><span><kbd>Shift</kbd> 短扑</span><span><kbd>J</kbd> 出招</span><span><kbd>K</kbd> 接招</span><span><kbd>E</kbd> 互动</span><span><kbd>1–3</kbd> 切AI</span><span><kbd>Esc</kbd> 队伍</span></p>
 </section>
 <dialog id="net-dialog" aria-labelledby="net-dlg-title"><div class="dialog-top"><span class="stripe" aria-hidden="true"></span><button class="square" id="net-close" aria-label="关闭面板">×</button></div><div class="net-dlg-head"><h2 id="net-dlg-title"></h2></div><div id="net-panel"></div><p id="net-dlg-msg" aria-live="polite" aria-atomic="true" hidden></p></dialog>
 </section>
@@ -2853,10 +2875,12 @@ body.touch-on .net-keys { display: none; }
       const lead=this.current;if(lead.hp<=0)return 0;
       let target=lead.x-lead.face*(31+24*(c.id===((this.active+1)%3)?0:1));
       if(this._onExit(lead))target=this.level.exit.x+47+51*c.id;
-      if(c.y>lead.y+55&&this.gates.bridge){
-        const candidates=this.level.ladders.filter(l=>(!l.gate||this.gates[l.gate])&&Math.abs(l.y-c.y)<24&&Math.abs(l.topY-lead.y)<35);
-        const next=candidates.sort((a,b)=>Math.abs(c.x-a.x)-Math.abs(c.x-b.x))[0];
-        if(next){target=next.x;if(c.grounded&&Math.abs(c.x-target)<12){this._ladder(c,next);return 0;}}
+      if(c.y>lead.y+55){
+        const open=this.level.ladders.filter(l=>(!l.gate||this.gates[l.gate])&&Math.abs(l.y-c.y)<26&&l.topY<c.y-30);
+        const direct=open.filter(l=>Math.abs(l.topY-lead.y)<35);
+        const pool=direct.length?direct:(this.gates.bridge?open.filter(l=>l.topY>=lead.y-35):open.filter(l=>this._floor(c.x,c.y)?.kind==='net'||l.topY>=lead.y-35));
+        const next=pool.sort((a,b)=>Math.abs(c.x-a.x)-Math.abs(c.x-b.x))[0];
+        if(next){target=next.x;if(c.grounded&&Math.abs(c.x-target)<16){this._ladder(c,next);return 0;}}
       }
       if(c.grounded&&c.y+55<lead.y&&this.gates.bridge&&this._floor(c.x,c.y)?.kind==='ledge'){
         target=this.level.platforms.find(p=>p.kind==='ledge').x-38;
@@ -5424,11 +5448,23 @@ window.GiftTossRenderer=GiftTossRenderer;
   text('slot-switch',save.inCopy?'切回单人原档':'切到联机副本');
   const gtBtn=$('gift-toss-btn');
   if(gtBtn)gtBtn.hidden=!hasGiftToss();
+  const tutBtn=$('tutorial-btn');
+  if(tutBtn){
+   const pending=!tutorialDone();
+   tutBtn.dataset.tutPending=String(pending);
+   tutBtn.title=pending?'首次游玩建议先完成 5 步操作教学':'随时重温 5 步基础操作教学';
+  }
+ }
+ function syncMuteBtn(){
+  const m=Boolean(save.data.prefs.mute);
+  const b=$('solo-mute');
+  if(b){b.setAttribute('aria-pressed',String(m));b.textContent=m?'已静音':'音效开';b.title=m?'点击恢复音效':'点击快速静音';}
  }
  function applyPrefs(){
   document.body.classList.toggle('touch-on',isTouch());
   document.body.classList.toggle('reduced-motion',isReduced());
   audio.settings();
+  syncMuteBtn();
   if(mode==='home')window.dispatchEvent(new Event('mee-yao:home-refresh'));
  }
  function loadRoom(i,replay=false){
@@ -5535,7 +5571,7 @@ window.GiftTossRenderer=GiftTossRenderer;
   text('gt-combo','×'+(gtSim.combo??0));
   const calm=Number(gtSim.calmTimer||0);
   const w=Number(gtSim.effectiveWind??gtSim.wind??0);
-  text('gt-wind',calm>0?'静风 '+calm.toFixed(1)+'s':(Math.abs(w)<0.08?'静谧 0.0':(w>0?'顺风 +'+w.toFixed(1):'逆风 '+w.toFixed(1))));
+  text('gt-wind',calm>0?'静风 '+calm.toFixed(1)+'s':(Math.abs(w)<0.04?'静谧 0.00':(w>0?'→ 顺风 '+w.toFixed(2):'← 逆风 '+Math.abs(w).toFixed(2))));
   const left=Number.isFinite(gtSim.timeLeft)?gtSim.timeLeft:Math.max(0,60-(gtSim.time||0));
   text('gt-time',displayTime(Math.ceil(left)));
   [0,1,2].forEach(i=>{const b=$('gt-cat'+i);if(b)b.setAttribute('aria-pressed',String(i===curCat));});
@@ -5659,8 +5695,8 @@ window.GiftTossRenderer=GiftTossRenderer;
   open('pause','行动暂停',
    '<span class="pause-meta">'+stageBadge+'</span><p>'+esc(roomTitle(lvl))+(selectedRoom===-1?' · 热身教学关卡，可直接跳过进入第一站。':' · 检查点存于房间入口，随时可重开本房或回主菜单。')+'</p>'+
    '<div class="actions">'+button('go','继续行动','primary')+'</div>'+
-   '<div class="pause-tools">'+button('tips','通关提示')+button('help','操作手册')+button('prefs','设置与存档')+'</div>'+
-   '<hr class="pause-sep"><div class="actions">'+button('reset?','重试本房','secondary')+(selectedRoom===-1?button('skip-tutorial','跳过教学'):'')+button('home','返回主菜单','danger')+'</div>',
+   '<div class="pause-tools">'+button('tips','通关提示')+button('help','操作手册')+button('mute-toggle',save.data.prefs.mute?'恢复音效':'快速静音')+button('prefs','设置与存档')+'</div>'+
+   '<hr class="pause-sep"><div class="actions">'+button('reset?','重试本房','secondary')+(selectedRoom===-1?button('skip-tutorial','跳过教学'):button('tutorial','重玩教学'))+button('home','返回主菜单','danger')+'</div>',
    {kicker:selectedRoom===-1?'热身教学':'行动暂停'});
  }
  function stepDone(id){
@@ -5782,7 +5818,9 @@ window.GiftTossRenderer=GiftTossRenderer;
     (byGameHtml?'<div class="honor-list">'+byGameHtml+'</div>':'')+awardsHtml+
     '<p class="honor-note">联机 PK 战绩写入独立本地存储槽位（'+save.ONLINE_STATS_KEY+'），绝不覆盖单人主档。</p>';
   }
-  const extraAct=ticketTab==='arcade'&&hasGiftToss()&&mode==='home'?button('play-gifttoss','开启投递屋','secondary'):'';
+  const extraAct=ticketTab==='arcade'&&hasGiftToss()&&mode==='home'
+   ?button('play-gifttoss','开启投递屋','secondary')
+   :(ticketTab==='speed'&&mode==='home'&&window.RainTutorial?button('tutorial','重玩教学站','secondary'):'');
   open('tickets','车票夹 · 车站荣誉墙',tabsHtml+'<div role="tabpanel">'+bodyHtml+'</div><div class="actions">'+extraAct+button(mode==='result'?'result':'close','返回','primary')+'</div>',{kicker:'雪夜乘车档案',focusSelector:wasTickets?'[data-act="tickets-'+ticketTab+'"]':''});
  }
  function prefs(){
@@ -5811,6 +5849,8 @@ window.GiftTossRenderer=GiftTossRenderer;
   if(a==='play-gifttoss'||a==='gt-replay'){dismiss();startGiftToss();return;}
   if(a==='result'){result();return;}if(a==='tips'){hints();return;}
   if(a==='next'){if(save.data.run)transitionToRoom(save.data.run.room);else menu();return;}
+  if(a==='tutorial'){if(window.RainMobile)RainMobile.autoFullscreen();loadRoom(-1);return;}
+  if(a==='mute-toggle'){save.data.prefs.mute=!save.data.prefs.mute;applyPrefs();save.write();if(mode==='play'&&dialogName==='pause')pause();return;}
   if(a==='skip-tutorial'){if(window.RainMobile)RainMobile.autoFullscreen();markTutorialDone();if(!save.data.run&&!save.begin())notify(save.issue);transitionToRoom(0);return;}
   if(a==='new?'){open('new-confirm','从第一站重新出发？','<p>当前行程的入口检查点会被替换。已获得的车票、最快纪录和已解锁站台保留。</p><div class="actions">'+button('prefs','取消','primary')+button('new','重新出发','danger')+'</div>',{kicker:'重开行程'});return;}
   if(a==='new'){if(window.RainMobile)RainMobile.autoFullscreen();if(!save.begin())notify(save.issue);loadRoom(0);return;}
@@ -5901,7 +5941,11 @@ window.GiftTossRenderer=GiftTossRenderer;
  $('prefs').onclick=prefs;
  $('pause').onclick=pause;
  $('plan').onclick=()=>tactical();
- $('hint').onclick=hints;
+ $('solo-mute')?.addEventListener('click',()=>{
+  save.data.prefs.mute=!save.data.prefs.mute;
+  applyPrefs();save.write();
+  if(mode==='play'&&!dlg.open)$('game').focus({preventScroll:true});
+ });
  $('hint-top').onclick=hints;
  $('skip-tutorial').onclick=()=>{if(window.RainMobile)RainMobile.autoFullscreen();markTutorialDone();if(!save.data.run&&!save.begin())notify(save.issue);transitionToRoom(0);};
  $('gift-toss-btn')?.addEventListener('click',startGiftToss);
@@ -7085,7 +7129,7 @@ window.GiftTossRenderer=GiftTossRenderer;
   let roomCheckpoint = null, proposedCopy = null;
   let boardSelection = -1, pendingMove = false, pendingRevision = '';
   let lastDuelKey = '', lastBoardSnapshot = null, lastStoneCell = -1;
-  let recordedDuelId = '', recordedCoopClear = false, lastRecoilCounts = [0, 0, 0], lastBeatTapAt = 0, lastBeatTapSub = -1;
+  let recordedDuelId = '', recordedCoopClear = false, lastRecoilCounts = [0, 0, 0], lastBeatTapAt = 0, lastBeatTapSub = -1, lastMyCat = -1;
   const HOSHI = new Set([20, 24, 40, 56, 60]);
   const web = location.protocol === 'https:' || location.protocol === 'http:';
 
@@ -7460,9 +7504,37 @@ window.GiftTossRenderer=GiftTossRenderer;
   function now() { return state ? state.now + Math.max(0, performance.now() - lastStateAt) : Date.now(); }
   function participants(d) { return d && d.players.includes(state.seat); }
   function activeDuel(d) { return d && (d.phase === 'choose' || d.phase === 'play'); }
+  function myControlCat() {
+    if (!state) return 0;
+    const ac = state.world?.activeControl?.[state.seat];
+    return Number.isInteger(ac) && ac >= 0 && ac < 3 ? ac : state.seat;
+  }
+  function canSwitchTo(target) {
+    if (!state || state.world.completed || !Number.isInteger(target) || target < 0 || target > 2) return false;
+    if (activeDuel(state.duel) && participants(state.duel)) return false;
+    if (target === state.seat) return true;
+    const seatInfo = state.seats[target];
+    if (!seatInfo || seatInfo.occupied) return false;
+    const pilot = state.world?.controlMap?.[target] ?? -1;
+    return pilot === -1 || pilot === state.seat || state.host === state.seat;
+  }
+  function requestSwitchCat(target) {
+    if (!state || target === myControlCat()) return;
+    if (!canSwitchTo(target)) {
+      const seatInfo = state.seats[target];
+      if (seatInfo?.occupied) showNetToast(names[target] + ' 正由好友认领，不可抢占。', 2000);
+      else showNetToast('当前无法切换到 ' + names[target] + '。', 2000);
+      return;
+    }
+    resetInput();
+    wakeAudio();
+    send('control', {target});
+  }
   function canMove() {
+    const myCat = myControlCat();
     return Boolean(handshake && state && !state.world.completed && !dialog.open &&
-      !state.world.pendingSeatIds?.includes(state.seat) && !state.world.frozenSeatIds?.includes(state.seat) &&
+      (myCat !== state.seat || !state.world.pendingSeatIds?.includes(state.seat)) &&
+      !state.world.frozenSeatIds?.includes(state.seat) &&
       !(activeDuel(state.duel) && participants(state.duel)));
   }
   function heldPacket(actions = []) {
@@ -7494,6 +7566,11 @@ window.GiftTossRenderer=GiftTossRenderer;
     if (embedded && document.activeElement !== canvas) return;
     if (!embedded && /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(document.activeElement?.tagName || '')) return;
     if (event.key === 'Escape') { event.preventDefault(); showPanel('team'); return; }
+    if (/^(Digit|Numpad)[123]$/.test(event.code)) {
+      event.preventDefault();
+      if (!event.repeat) requestSwitchCat(Number(event.code.slice(-1)) - 1);
+      return;
+    }
     const action = keys[event.code];
     if (!action || !canMove()) return;
     event.preventDefault();
@@ -7620,6 +7697,12 @@ window.GiftTossRenderer=GiftTossRenderer;
       showNetToast(data.world.notice, 2700);
     }
     trackIsolatedOnlineStats(data, oldState, changedStation);
+    const nowCat = myControlCat();
+    if (lastMyCat !== -1 && lastMyCat !== nowCat) {
+      resetInput();
+      sfx('switch');
+    }
+    lastMyCat = changedStation ? nowCat : nowCat;
     if (!canMove()) resetInput();
     const d = state.duel;
     // Track newest stone locally without modifying protocol
@@ -7672,7 +7755,7 @@ window.GiftTossRenderer=GiftTossRenderer;
     window.RainSound?.tick?.(drawDt, audioActive);
     if (currentSim && state && !document.hidden) {
       const world = state.world;
-      const id = state.seat;
+      const id = myControlCat();
       if (!renderer) renderer = new RainRenderer(canvas);
       Object.assign(view, currentSim, currentSim.hints?.[id] || {}, {
         level:RainLevels[world.roomIndex], roomIndex:world.roomIndex, active:id
@@ -7732,34 +7815,61 @@ window.GiftTossRenderer=GiftTossRenderer;
     label('net-station', '雪夜私房 ' + code);
     syncCopyHeader(headerCopied);
     label('net-title', '第' + nums[world.roomIndex] + '站 · ' + roomTitle(RainLevels[world.roomIndex]));
-    const waiting = world.pendingSeatIds?.includes(seat);
-    const hint = currentSim.hints?.[seat];
+    const myCat = myControlCat();
+    const waiting = myCat === seat && world.pendingSeatIds?.includes(seat);
+    const hint = currentSim.hints?.[myCat];
     const mission = world.completed ? '三猫与芯片已登雪夜末班车' : (waiting ? '等待猫咪到达安全点接管' : hint?.prompt || hint?.goalText || currentSim.goalText || RainLevels[world.roomIndex].objective);
     const objEl = el('net-objective');
     renderNetObjective(objEl, mission);
     objEl.classList.toggle('is-ready', Boolean(currentSim?.gates?.bridge) && !world.completed);
 
     const crewEl = el('net-crew');
+    const cMap = world.controlMap || [0, 1, 2].map(i => state.seats[i]?.occupied ? i : -1);
     const crewSig = JSON.stringify(state.seats.map(s => [
-      s.id, s.connected, currentSim.cats[s.id]?.hp ?? 0, currentSim.cats[s.id]?.parked,
+      s.id, s.occupied, s.connected, cMap[s.id] ?? -1, currentSim.cats[s.id]?.hp ?? 0, currentSim.cats[s.id]?.parked,
       currentSim.cats[s.id]?.mode, currentSim.chip?.carrier === s.id
-    ])) + ':' + seat;
+    ])) + ':' + seat + ':' + myCat + ':' + (state.host === seat ? 1 : 0) + ':' + (world.completed ? 1 : 0);
     if (crewEl.dataset.sig !== crewSig) {
       crewEl.dataset.sig = crewSig;
       crewEl.replaceChildren();
       state.seats.forEach(s => {
         const cat = currentSim.cats[s.id];
-        const pill = node('span', undefined, 'net-seat-pill' + (s.id === seat ? ' is-me' : '') + (!s.connected ? ' is-ai' : ''));
-        pill.append(document.createTextNode((s.id === seat ? '你 · ' : '') + names[s.id] + ' '));
-        const hpNode = node('span', (cat?.hp ?? 0) + '♥', 'hearts');
-        pill.append(hpNode);
+        const isCurrent = s.id === myCat;
+        const isOwn = s.id === seat;
+        const pilot = cMap[s.id] ?? -1;
+        const switchable = !isCurrent && canSwitchTo(s.id);
+        const cls = 'net-seat-pill' +
+          (isCurrent ? ' is-me' : '') +
+          (isCurrent && !isOwn ? ' is-pilot' : '') +
+          (isOwn && !isCurrent ? ' is-home' : '') +
+          (!s.occupied && pilot === -1 ? ' is-ai' : '') +
+          (switchable ? ' is-switchable' : '');
+        const pill = node('button', undefined, cls);
+        pill.type = 'button';
+        pill.setAttribute('aria-pressed', String(isCurrent));
+        pill.disabled = !isCurrent && !switchable;
+        const prefix = isCurrent ? (isOwn ? '你 · ' : '代控 · ') : (isOwn ? '本猫 · ' : '');
+        pill.append(document.createTextNode(prefix + names[s.id] + ' '));
+        pill.append(node('span', (cat?.hp ?? 0) + '♥', 'hearts'));
         if (cat?.parked) pill.append(document.createTextNode(' · 对决'));
         else if (cat?.mode === 'brace') pill.append(document.createTextNode(' · 接招'));
         if (currentSim.chip?.carrier === s.id) {
           pill.append(document.createTextNode(' '));
           pill.append(node('span', '◆', 'chip-dot'));
         }
-        if (!s.connected) pill.append(document.createTextNode(' · AI'));
+        if (isOwn && !isCurrent) pill.append(document.createTextNode(' · 切回'));
+        else if (!s.occupied && pilot === -1) pill.append(document.createTextNode(switchable ? ' · AI可切' : ' · AI'));
+        else if (!s.occupied && pilot >= 0 && pilot !== seat) pill.append(document.createTextNode(' · P' + (pilot + 1) + '控'));
+        else if (s.occupied && !s.connected) pill.append(document.createTextNode(' · 断线AI'));
+        if (switchable) {
+          pill.title = '按 ' + (s.id + 1) + ' 或点击切换到 ' + names[s.id];
+          pill.addEventListener('click', () => {
+            requestSwitchCat(s.id);
+            if (!el('net-room').hidden && !dialog.open) canvas.focus({preventScroll:true});
+          });
+        } else if (isCurrent) {
+          pill.title = isOwn ? '当前操控的猫咪' : '当前接管的 AI 猫咪（按 ' + (seat + 1) + ' 切回自己）';
+        }
         crewEl.append(pill);
       });
     }
@@ -7770,7 +7880,7 @@ window.GiftTossRenderer=GiftTossRenderer;
     }
     label('net-clock', displayTime(currentSim.time));
     const rEl = el('net-rhythm');
-    rEl.hidden = seat !== 2 || world.completed;
+    rEl.hidden = myCat !== 2 || world.completed;
     if (!rEl.hidden) rEl.dataset.beat = String(Math.floor((currentSim.time || 0) / 0.56) % 3);
     const d = state.duel;
     label('net-tools-btn', d ? (participants(d) ? '我的对决' : '旁观对决') + ' / 队伍' : '队伍 / 挑战');
@@ -7873,33 +7983,42 @@ window.GiftTossRenderer=GiftTossRenderer;
     panel.append(inviteCard);
 
     const list = node('ul', undefined, 'net-seats');
+    const cMap = state.world.controlMap || [0, 1, 2].map(i => state.seats[i]?.occupied ? i : -1);
+    const myCat = myControlCat();
     for (const s of state.seats) {
       const line = node('li'), info = node('div');
+      const pilot = cMap[s.id] ?? -1;
       const tags = [
-        s.id === state.seat ? '你' : '',
+        s.id === state.seat ? '你的主位' : '',
+        s.id === myCat ? '当前操控' : '',
         s.id === state.host ? '房主' : '',
-        s.connected ? (s.ready === false ? '等待安全点' : '已连接') : (s.occupied ? '断线 · AI 接管' : 'AI 同伴')
+        s.connected ? (s.ready === false ? '等待安全点' : '已连接') : (s.occupied ? '断线 · AI 接管' : (pilot >= 0 && pilot !== s.id ? 'AI 空位 · P' + (pilot + 1) + ' 操控中' : 'AI 同伴'))
       ].filter(Boolean).join(' · ');
       info.append(node('b', names[s.id] + '　'), node('small', tags));
       line.append(info);
+      const seatBtns = node('div', undefined, 'net-seat-actions');
+      if (s.id !== myCat && canSwitchTo(s.id)) {
+        seatBtns.append(btn(s.id === state.seat ? '切回本猫' : '接管操控', () => { requestSwitchCat(s.id); closePanel(); }));
+      }
       if (s.connected && s.id !== state.seat && !state.duel && !state.world.completed && s.ready !== false
           && (currentSim.cats[s.id]?.hp ?? 0) > 0 && (currentSim.cats[state.seat]?.hp ?? 0) > 0) {
-        line.append(btn('挑战 ' + names[s.id], () => send('challenge', {target:s.id})));
+        seatBtns.append(btn('挑战 ' + names[s.id], () => send('challenge', {target:s.id})));
       }
       if (state.host === state.seat && !s.occupied && !state.world.completed && !activeDuel(state.duel)) {
         const orders = node('div', undefined, 'net-orders');
         for (const [order, action] of [['跟随', 'follow'], ['留守', 'wait'], ['向左接', 'braceLeft'], ['向右接', 'braceRight'], ['出招', 'attack'], ['互动', 'interact']]) {
           orders.append(btn(order, () => { heldPacket(['ai:' + s.id + ':' + action]); closePanel(); }));
         }
-        line.append(orders);
+        seatBtns.append(orders);
       }
+      if (seatBtns.children.length) line.append(seatBtns);
       list.append(line);
     }
     panel.append(list);
     if (state.duel && (state.duel.phase === 'finished' || state.duel.phase === 'cancelled')) {
       panel.append(node('p', '上场对决已结束，数秒后可发起新挑战。'));
     }
-    panel.append(node('p', '◆ 表示芯片。压板或出招之前先确认同伴朝向。'));
+    panel.append(node('p', '◆ 表示芯片。空位 AI 可按 1–3 或点下方猫卡直接切换接管；好友加入将自动切回本猫。'));
     const rightBtns = [];
     if (state.duel) rightBtns.push(btn('查看对决', () => showPanel('duel')));
     rightBtns.push(btn('继续协作', () => closePanel(), true));

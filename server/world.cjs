@@ -13,6 +13,7 @@ for (const name of ['levels.js', 'engine.js']) {
 }
 const {RainLevels, RainGame} = runtime.window;
 const seats = [0, 1, 2];
+const catNames = ['Goldie', 'Bailey', 'Boss'];
 const buttons = ['left', 'right', 'up', 'down', 'attack', 'interact'];
 const actions = new Set(['jump', 'attack', 'brace', 'interact', 'dash']);
 const paintFields = ['time', 'active', 'roomIndex', 'cats', 'chip', 'platforms', 'crates',
@@ -74,6 +75,7 @@ class World {
 
   openStation(index) {
     this.held = [{}, {}, {}];
+    this.controlTarget = [0, 1, 2];
     this.queue = [];
     this.aiOrders = new Set();
     this.interactAfter = [0, 0, 0];
@@ -120,11 +122,74 @@ class World {
     }
   }
 
+  activeCat(seat) {
+    if (!seatValid(seat) || !this.humans.has(seat) || this.frozen.has(seat)) return seat;
+    const target = this.controlTarget[seat];
+    if (!seatValid(target) || target === seat) return seat;
+    if (this.occupied.has(target) || this.frozen.has(target)) return seat;
+    return target;
+  }
+
+  pilotOf(catId) {
+    if (!seatValid(catId)) return -1;
+    for (const s of this.humans) {
+      if (!this.frozen.has(s) && this.activeCat(s) === catId) return s;
+    }
+    return -1;
+  }
+
+  humanCats() {
+    const set = new Set();
+    for (const s of this.humans) {
+      if (!this.frozen.has(s)) set.add(this.activeCat(s));
+    }
+    return set;
+  }
+
+  _parkSwitchedCat(catId) {
+    const cat = this.sim.cats[catId];
+    if (!cat) return;
+    this.sim._cancelCharge(cat);
+    if (cat.mode === 'follow' && !cat.explicitFollow) cat.mode = 'wait';
+  }
+
+  canControl(seat, target) {
+    if (!this.humans.has(seat) || this.frozen.has(seat) || this.completed || !seatValid(target)) return false;
+    if (target === seat) return true;
+    if (this.occupied.has(target) || this.frozen.has(target)) return false;
+    const pilot = this.pilotOf(target);
+    if (pilot === -1 || pilot === seat) return true;
+    return seat === this.host;
+  }
+
+  switchControl(seat, target) {
+    if (!this.canControl(seat, target)) return false;
+    const prev = this.activeCat(seat);
+    if (prev === target) return true;
+    // If host preempts a guest piloting this AI cat, return that guest cleanly to their own primary cat.
+    if (target !== seat) {
+      const pilot = this.pilotOf(target);
+      if (pilot !== -1 && pilot !== seat) {
+        this.controlTarget[pilot] = pilot;
+        this.neutralize(pilot);
+        this.notice = `房主接管了 ${catNames[target]}，已为你切回 ${catNames[pilot]}。`;
+      }
+    }
+    this.neutralize(seat);
+    this._parkSwitchedCat(prev);
+    this.controlTarget[seat] = target;
+    this.aiOrders.delete(target);
+    this.sim._cancelCharge(this.sim.cats[target]);
+    return true;
+  }
+
   neutralize(id) {
     if (!seatValid(id)) return;
+    const catId = this.activeCat(id);
     this.held[id] = {};
     this.queue = this.queue.filter(entry => entry.seat !== id);
     this.sim._cancelCharge(this.sim.cats[id]);
+    if (catId !== id) this.sim._cancelCharge(this.sim.cats[catId]);
   }
 
   setHumans(ids, host = ids[0] ?? null, occupied = ids) {
@@ -138,12 +203,34 @@ class World {
     }
     this.host = host;
     this.occupied = new Set(occupied);
+    // Real friends joining or holding a seat always reclaim priority from any pilot override.
+    for (const s of seats) {
+      const target = this.controlTarget[s];
+      if (target !== s && this.occupied.has(target)) {
+        this.controlTarget[s] = s;
+        this.held[s] = {};
+        this.sim._cancelCharge(this.sim.cats[target]);
+        if (this.humans.has(s)) {
+          this.notice = `伙伴已接管 ${catNames[target]}，已切回你的 ${catNames[s]}。`;
+        }
+      }
+    }
     for (const id of this.members) {
       if (requested.has(id)) continue;
-      this.humans.delete(id);
+      const piloted = this.controlTarget[id];
       this.neutralize(id);
+      this.controlTarget[id] = id;
+      this.humans.delete(id);
       const cat = this.sim.cats[id];
       if (!cat.parked && cat.hp > 0) cat.mode = 'follow';
+      if (piloted !== id) {
+        this.aiOrders.delete(piloted);
+        const pCat = this.sim.cats[piloted];
+        if (pCat && !pCat.parked && pCat.hp > 0) {
+          this.sim._cancelCharge(pCat);
+          if (pCat.mode !== 'brace') pCat.mode = 'follow';
+        }
+      }
     }
     this.members = requested;
     this.claimSafeCats();
@@ -178,7 +265,8 @@ class World {
     const previousLock = game.holdLock;
     game.active = id;
     if (action === 'interact') game.holdLock = Math.max(0, this.interactAfter[id] - game.time);
-    const arg = action === 'interact' && argument === undefined ? this.held[id] : argument;
+    const pilot = this.pilotOf(id);
+    const arg = action === 'interact' && argument === undefined ? (pilot >= 0 ? this.held[pilot] : {}) : argument;
     try { return game.action(action, arg); }
     finally {
       if (action === 'interact') this.interactAfter[id] = game.time + game.holdLock;
@@ -199,16 +287,19 @@ class World {
       const id = Number(index);
       if (!this.canDirectAI(seat, id)) return;
       if (order === 'attack' || order === 'interact') this.actAs(id, order);
-      else if (this.actAs(id, 'command', order)) this.aiOrders.add(id);
+      else if (this.actAs(id, 'command', order)) {
+        if (order === 'follow') this.aiOrders.delete(id);
+        else this.aiOrders.add(id);
+      }
       return;
     }
-    this.actAs(seat, action);
+    this.actAs(this.activeCat(seat), action);
   }
 
   assist(cat, controls) {
     const game = this.sim;
     if (cat.parked || cat.hp <= 0 || !cat.grounded || cat.stun) return;
-    if (this.members.has(cat.id)) {
+    if (this.members.has(cat.id) && !this.humans.has(cat.id)) {
       // A disconnected cat may have stopped braced on a lip or next to a scanner.
       // Walk it to a valid foothold before transferring controls to a waiting guest.
       const deck = game._floor(cat.x, cat.y);
@@ -238,24 +329,87 @@ class World {
         return;
       }
     }
+    // Always recover an un-ordered AI cat stranded on a safety net before bridge opens.
+    const floorNow = game._floor(cat.x, cat.y);
+    if (!game.gates.bridge && floorNow?.kind === 'net') {
+      const escape = game.level.ladders
+        .filter(l => (!l.gate || game.gates[l.gate]) && Math.abs(l.y - cat.y) < 28)
+        .sort((a,b) => Math.abs(a.x - cat.x) - Math.abs(b.x - cat.x))[0];
+      if (escape) {
+        if (Math.abs(cat.x - escape.x) < 28) this.actAs(cat.id, 'interact');
+        else controls.set(cat.id, {left: cat.x > escape.x, right: cat.x < escape.x});
+        return;
+      }
+    }
     if (game.gates.bridge) return; // Ordinary followers already know how to board and climb.
     if (game.roomIndex === 0) {
-      if (cat.id === 2 && cat.x < 418 && cat.mode !== 'brace') this.actAs(2,'command','braceLeft');
-      if (cat.id === 0 && game._inRange(cat,game.cats[2]) && game._ready(cat,game.cats[2]) && !cat.charging) this.actAs(0,'attack');
+      const goldie = game.cats[0], boss = game.cats[2];
+      if (cat.id === 2) {
+        if (cat.x < 300 && game._floor(cat.x + 18, cat.y)) {
+          controls.set(2, {right: true});
+        } else if (cat.x < 418 && cat.mode !== 'brace') {
+          const order = (goldie && !goldie.parked && goldie.hp > 0 && goldie.x > cat.x + 12 && Math.abs(goldie.x - cat.x) < 150)
+            ? 'braceRight' : 'braceLeft';
+          this.actAs(2, 'command', order);
+        }
+      }
+      if (cat.id === 0 && boss && !boss.parked && boss.hp > 0 && Math.abs(cat.y - boss.y) < 40) {
+        if (game._inRange(cat, boss) && game._ready(cat, boss) && !cat.charging) {
+          this.actAs(0, 'attack');
+        } else if (boss.mode === 'brace' && Math.abs(boss.x - cat.x) > 12) {
+          const goalX = boss.face < 0 ? boss.x - 62 : boss.x + 62;
+          const dir = Math.sign(goalX - cat.x);
+          if (Math.abs(goalX - cat.x) > 14 && game._floor(cat.x + dir * 18, cat.y)) {
+            controls.set(0, {left: dir < 0, right: dir > 0});
+          } else if (Math.sign(boss.x - cat.x) !== cat.face) {
+            cat.face = Math.sign(boss.x - cat.x) || 1;
+          }
+        }
+      }
     }
     if (game.roomIndex === 1 && cat.id === 1) {
-      // Bailey pilots the service tunnel if its seat is empty, using normal movement and the lever.
+      // Bailey pilots the canopy or service tunnel if its seat is empty, using normal movement and the lever.
+      const canopy = game.switches[1];
+      if (canopy && Math.abs(cat.y - canopy.y) < 20) {
+        const dx = canopy.x - cat.x;
+        controls.set(1, {left: dx < -12, right: dx > 12});
+        if (Math.abs(dx) < 34) this.actAs(1, 'interact');
+        return;
+      }
       const lever = game.switches[0];
-      controls.set(1, {right: cat.x < lever.x - 12});
-      if (cat.y === lever.y && cat.x > 438 && cat.x < 482 && !cat.cooldown) this.actAs(1,'attack');
-      if (cat.y === lever.y && Math.abs(cat.x - lever.x) < 30) this.actAs(1,'interact');
+      controls.set(1, {left: cat.x > lever.x + 12, right: cat.x < lever.x - 12});
+      if (Math.abs(cat.y - lever.y) < 12 && cat.x > 410 && cat.x < 486 && !cat.cooldown) {
+        cat.face = 1;
+        this.actAs(1, 'attack');
+      }
+      if (Math.abs(cat.y - lever.y) < 12 && Math.abs(cat.x - lever.x) < 34) this.actAs(1, 'interact');
     }
     if (game.roomIndex === 2) {
       const boss = game.cats[2];
-      if (cat.id < 2 && Math.abs(cat.x-boss.x)<145 && cat.mode !== 'brace')
-        this.actAs(cat.id, 'command', cat.x < boss.x ? 'braceRight' : 'braceLeft');
-      if (cat.id === 2 && game.cats.slice(0,2).every(other => game._inRange(cat,other) && game._ready(cat,other)))
-        this.actAs(2, 'attack');
+      if (cat.id < 2 && boss && !boss.parked && boss.hp > 0 && Math.abs(cat.y - boss.y) < 35) {
+        const dist = Math.abs(cat.x - boss.x);
+        if (dist > 130 && dist < 280) {
+          const goalX = cat.x < boss.x ? boss.x - 75 : boss.x + 75;
+          const dir = Math.sign(goalX - cat.x);
+          if (dir && game._floor(cat.x + dir * 18, cat.y)) {
+            controls.set(cat.id, {left: dir < 0, right: dir > 0});
+          }
+        } else if (dist < 145 && cat.mode !== 'brace') {
+          this.actAs(cat.id, 'command', cat.x < boss.x ? 'braceRight' : 'braceLeft');
+        }
+      }
+      if (cat.id === 2) {
+        const mates = game.cats.slice(0, 2);
+        if (mates.every(other => game._inRange(cat, other) && game._ready(cat, other))) {
+          this.actAs(2, 'attack');
+        } else if (mates.every(other => !other.parked && other.hp > 0 && other.mode === 'brace' && Math.abs(other.y - cat.y) < 35)) {
+          const mid = (mates[0].x + mates[1].x) / 2;
+          const dir = Math.sign(mid - cat.x);
+          if (Math.abs(mid - cat.x) > 16 && game._floor(cat.x + dir * 18, cat.y)) {
+            controls.set(2, {left: dir < 0, right: dir > 0});
+          }
+        }
+      }
     }
   }
 
@@ -266,6 +420,15 @@ class World {
 
   setFrozen(ids) {
     const next = new Set(ids.filter(seatValid));
+    // Return any participant piloting an AI cat back to their primary body before parking for a duel.
+    for (const id of next) {
+      if (this.controlTarget[id] !== id) {
+        const piloted = this.controlTarget[id];
+        this.controlTarget[id] = id;
+        this.neutralize(id);
+        this.sim._cancelCharge(this.sim.cats[piloted]);
+      }
+    }
     for (const cat of this.sim.cats) {
       if (next.has(cat.id) === this.frozen.has(cat.id)) continue;
       this.neutralize(cat.id);
@@ -361,17 +524,22 @@ class World {
     if (this.completed || ![...this.members].some(id=>!this.frozen.has(id))) return;
     this.claimSafeCats();
     const game = this.sim;
-    const participants = [...this.humans].filter(id=>!this.frozen.has(id) && game.cats[id].hp > 0);
+    const activeCats = this.humanCats();
+    const participants = [...activeCats].filter(id => game.cats[id].hp > 0);
     if (participants.length) {
       // A teammate already at the exit can guide the unclaimed cat onto the same platform.
       game.active = participants.reduce((best,id)=>game.cats[id].x > game.cats[best].x ? id : best);
     }
-    const controls = new Map([...this.humans].filter(id=>!this.frozen.has(id)).map(id=>[id,this.held[id]]));
+    const controls = new Map();
+    for (const seat of this.humans) {
+      if (!this.frozen.has(seat)) controls.set(this.activeCat(seat), this.held[seat]);
+    }
     const pending = this.queue;
     this.queue = [];
     for (const entry of pending) this.runAction(entry);
     if (!game.cleared) {
-      for (const cat of game.cats) if (!this.humans.has(cat.id)) this.assist(cat, controls);
+      const pilotedAfter = this.humanCats();
+      for (const cat of game.cats) if (!pilotedAfter.has(cat.id)) this.assist(cat, controls);
       const seconds = Math.min(dt,.12);
       const steps = Math.ceil(seconds / (1/120));
       for (let i=0; i<steps; i++) game._world(seconds / steps,{},controls);
@@ -379,7 +547,7 @@ class World {
     }
     // If no human can act and the pilot cannot reach them, reload this station's entry.
     // A concurrent duel owns its parked cats and chip until both players have returned.
-    const allDown = this.members.size && !this.frozen.size && [...this.members].every(id => !game.cats[id].hp);
+    const allDown = this.members.size && !this.frozen.size && [...this.members].every(id => !game.cats[id].hp && !game.cats[this.activeCat(id)].hp);
     this.strandedSeconds = allDown ? this.strandedSeconds + Math.min(dt, .12) : 0;
     if (this.strandedSeconds >= 8) {
       this.openStation(game.roomIndex);
@@ -414,7 +582,10 @@ class World {
       notice:this.notice, sim:paint, stats:game.stats,
       ...(this.completed ? {awards: this.computeAwards()} : {}),
       humanSeatIds:[...this.humans], pendingSeatIds:[...this.members].filter(id=>!this.humans.has(id)),
-      frozenSeatIds:[...this.frozen],rewards:[...this.rewards.values()].filter(entry=>entry.expiresAt>nowMs),
+      frozenSeatIds:[...this.frozen],
+      controlMap:seats.map(id=>this.pilotOf(id)),
+      activeControl:seats.map(id=>this.activeCat(id)),
+      rewards:[...this.rewards.values()].filter(entry=>entry.expiresAt>nowMs),
     });
   }
 }

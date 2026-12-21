@@ -149,11 +149,23 @@
   text('slot-switch',save.inCopy?'切回单人原档':'切到联机副本');
   const gtBtn=$('gift-toss-btn');
   if(gtBtn)gtBtn.hidden=!hasGiftToss();
+  const tutBtn=$('tutorial-btn');
+  if(tutBtn){
+   const pending=!tutorialDone();
+   tutBtn.dataset.tutPending=String(pending);
+   tutBtn.title=pending?'首次游玩建议先完成 5 步操作教学':'随时重温 5 步基础操作教学';
+  }
+ }
+ function syncMuteBtn(){
+  const m=Boolean(save.data.prefs.mute);
+  const b=$('solo-mute');
+  if(b){b.setAttribute('aria-pressed',String(m));b.textContent=m?'已静音':'音效开';b.title=m?'点击恢复音效':'点击快速静音';}
  }
  function applyPrefs(){
   document.body.classList.toggle('touch-on',isTouch());
   document.body.classList.toggle('reduced-motion',isReduced());
   audio.settings();
+  syncMuteBtn();
   if(mode==='home')window.dispatchEvent(new Event('mee-yao:home-refresh'));
  }
  function loadRoom(i,replay=false){
@@ -260,7 +272,7 @@
   text('gt-combo','×'+(gtSim.combo??0));
   const calm=Number(gtSim.calmTimer||0);
   const w=Number(gtSim.effectiveWind??gtSim.wind??0);
-  text('gt-wind',calm>0?'静风 '+calm.toFixed(1)+'s':(Math.abs(w)<0.08?'静谧 0.0':(w>0?'顺风 +'+w.toFixed(1):'逆风 '+w.toFixed(1))));
+  text('gt-wind',calm>0?'静风 '+calm.toFixed(1)+'s':(Math.abs(w)<0.04?'静谧 0.00':(w>0?'→ 顺风 '+w.toFixed(2):'← 逆风 '+Math.abs(w).toFixed(2))));
   const left=Number.isFinite(gtSim.timeLeft)?gtSim.timeLeft:Math.max(0,60-(gtSim.time||0));
   text('gt-time',displayTime(Math.ceil(left)));
   [0,1,2].forEach(i=>{const b=$('gt-cat'+i);if(b)b.setAttribute('aria-pressed',String(i===curCat));});
@@ -384,8 +396,8 @@
   open('pause','行动暂停',
    '<span class="pause-meta">'+stageBadge+'</span><p>'+esc(roomTitle(lvl))+(selectedRoom===-1?' · 热身教学关卡，可直接跳过进入第一站。':' · 检查点存于房间入口，随时可重开本房或回主菜单。')+'</p>'+
    '<div class="actions">'+button('go','继续行动','primary')+'</div>'+
-   '<div class="pause-tools">'+button('tips','通关提示')+button('help','操作手册')+button('prefs','设置与存档')+'</div>'+
-   '<hr class="pause-sep"><div class="actions">'+button('reset?','重试本房','secondary')+(selectedRoom===-1?button('skip-tutorial','跳过教学'):'')+button('home','返回主菜单','danger')+'</div>',
+   '<div class="pause-tools">'+button('tips','通关提示')+button('help','操作手册')+button('mute-toggle',save.data.prefs.mute?'恢复音效':'快速静音')+button('prefs','设置与存档')+'</div>'+
+   '<hr class="pause-sep"><div class="actions">'+button('reset?','重试本房','secondary')+(selectedRoom===-1?button('skip-tutorial','跳过教学'):button('tutorial','重玩教学'))+button('home','返回主菜单','danger')+'</div>',
    {kicker:selectedRoom===-1?'热身教学':'行动暂停'});
  }
  function stepDone(id){
@@ -507,7 +519,9 @@
     (byGameHtml?'<div class="honor-list">'+byGameHtml+'</div>':'')+awardsHtml+
     '<p class="honor-note">联机 PK 战绩写入独立本地存储槽位（'+save.ONLINE_STATS_KEY+'），绝不覆盖单人主档。</p>';
   }
-  const extraAct=ticketTab==='arcade'&&hasGiftToss()&&mode==='home'?button('play-gifttoss','开启投递屋','secondary'):'';
+  const extraAct=ticketTab==='arcade'&&hasGiftToss()&&mode==='home'
+   ?button('play-gifttoss','开启投递屋','secondary')
+   :(ticketTab==='speed'&&mode==='home'&&window.RainTutorial?button('tutorial','重玩教学站','secondary'):'');
   open('tickets','车票夹 · 车站荣誉墙',tabsHtml+'<div role="tabpanel">'+bodyHtml+'</div><div class="actions">'+extraAct+button(mode==='result'?'result':'close','返回','primary')+'</div>',{kicker:'雪夜乘车档案',focusSelector:wasTickets?'[data-act="tickets-'+ticketTab+'"]':''});
  }
  function prefs(){
@@ -536,6 +550,8 @@
   if(a==='play-gifttoss'||a==='gt-replay'){dismiss();startGiftToss();return;}
   if(a==='result'){result();return;}if(a==='tips'){hints();return;}
   if(a==='next'){if(save.data.run)transitionToRoom(save.data.run.room);else menu();return;}
+  if(a==='tutorial'){if(window.RainMobile)RainMobile.autoFullscreen();loadRoom(-1);return;}
+  if(a==='mute-toggle'){save.data.prefs.mute=!save.data.prefs.mute;applyPrefs();save.write();if(mode==='play'&&dialogName==='pause')pause();return;}
   if(a==='skip-tutorial'){if(window.RainMobile)RainMobile.autoFullscreen();markTutorialDone();if(!save.data.run&&!save.begin())notify(save.issue);transitionToRoom(0);return;}
   if(a==='new?'){open('new-confirm','从第一站重新出发？','<p>当前行程的入口检查点会被替换。已获得的车票、最快纪录和已解锁站台保留。</p><div class="actions">'+button('prefs','取消','primary')+button('new','重新出发','danger')+'</div>',{kicker:'重开行程'});return;}
   if(a==='new'){if(window.RainMobile)RainMobile.autoFullscreen();if(!save.begin())notify(save.issue);loadRoom(0);return;}
@@ -626,7 +642,11 @@
  $('prefs').onclick=prefs;
  $('pause').onclick=pause;
  $('plan').onclick=()=>tactical();
- $('hint').onclick=hints;
+ $('solo-mute')?.addEventListener('click',()=>{
+  save.data.prefs.mute=!save.data.prefs.mute;
+  applyPrefs();save.write();
+  if(mode==='play'&&!dlg.open)$('game').focus({preventScroll:true});
+ });
  $('hint-top').onclick=hints;
  $('skip-tutorial').onclick=()=>{if(window.RainMobile)RainMobile.autoFullscreen();markTutorialDone();if(!save.data.run&&!save.begin())notify(save.issue);transitionToRoom(0);};
  $('gift-toss-btn')?.addEventListener('click',startGiftToss);

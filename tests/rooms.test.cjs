@@ -311,3 +311,87 @@ test('TRUST_PROXY_HOPS isolates proxied clients and rejects invalid or spoofed p
   const isolated=await openCreate('203.0.113.250, 198.51.100.20, 192.0.2.1');
   assert.equal(isolated.type,'welcome');
 });
+
+test('players can switch to unclaimed AI cats with host and real-friend priority, duel reset, and disconnect release', () => {
+  let now = 700_000;
+  const room = new Room('SOLOAI1', new World());
+  const peer = () => ({messages:[], send(msg){this.messages.push(structuredClone(msg));}});
+  const host = peer();
+  room.attach(host, undefined, now);
+  const cmd = (p, type, args={}) => room.command(p, {seq:p.seq+1, type, ...args}, now);
+  const tick = (n=1) => { for (let i=0;i<n;i++) room.tick(1/60, now+=17); };
+
+  // Solo host switches directly to Boss (2), braces left, then switches back to Goldie (0) preserving brace.
+  room.world.sim.cats[0].x = 90; // Keep AI Goldie out of instant launch range during control-preservation check.
+  cmd(host, 'control', {target: 2});
+  let snap = room.world.snapshot(now);
+  assert.deepEqual(snap.activeControl, [2, 1, 2]);
+  assert.deepEqual(snap.controlMap, [-1, -1, 0]);
+  cmd(host, 'input', {actions: ['brace']});
+  tick(2);
+  assert.equal(room.world.sim.cats[2].mode, 'brace');
+  assert.equal(room.world.sim.cats[2].face, -1);
+  cmd(host, 'control', {target: 0});
+  assert.equal(room.world.sim.cats[2].mode, 'brace');
+  assert.deepEqual(room.world.snapshot(now).activeControl, [0, 1, 2]);
+
+  // Guest joins seat 1; neither host nor guest can take over an occupied human seat.
+  const guest = peer();
+  room.attach(guest, undefined, now);
+  assert.throws(() => cmd(host, 'control', {target: 1}), err => err.code === 'control-unavailable');
+  assert.throws(() => cmd(guest, 'control', {target: 0}), err => err.code === 'control-unavailable');
+
+  // Guest takes unoccupied Boss (2); host preempts Boss (2), returning guest cleanly to seat 1.
+  cmd(guest, 'control', {target: 2});
+  assert.deepEqual(room.world.snapshot(now).controlMap, [0, -1, 1]);
+  cmd(host, 'control', {target: 2});
+  assert.deepEqual(room.world.snapshot(now).controlMap, [-1, 1, 0]);
+  assert.deepEqual(room.world.snapshot(now).activeControl, [2, 1, 2]);
+  assert.throws(() => cmd(guest, 'control', {target: 2}), err => err.code === 'control-unavailable');
+
+  // Starting a duel resets host's overridden control back to primary seat 0 before parking.
+  cmd(host, 'challenge', {target: 1});
+  cmd(guest, 'answer', {id: room.duel.id, accept: true});
+  assert.deepEqual(room.world.snapshot(now).activeControl, [0, 1, 2]);
+  assert.deepEqual(room.world.snapshot(now).frozenSeatIds, [0, 1]);
+  assert.throws(() => cmd(host, 'control', {target: 2}), err => err.code === 'control-unavailable');
+  cmd(host, 'cancel', {id: room.duel.id});
+  cmd(guest, 'cancel', {id: room.duel.id});
+
+  // Real friend joining seat 2 immediately reclaims ownership from host.
+  cmd(host, 'control', {target: 2});
+  const friend = peer();
+  room.attach(friend, undefined, now);
+  assert.equal(friend.seat, 2);
+  assert.deepEqual(room.world.snapshot(now).activeControl, [0, 1, 2]);
+  assert.deepEqual(room.world.snapshot(now).controlMap, [0, 1, 2]);
+  assert.match(room.world.notice, /Boss/);
+
+  // Leaving releases any piloted AI cat cleanly back to AI.
+  room.disconnect(friend, now, true);
+  cmd(host, 'control', {target: 2});
+  assert.equal(room.world.pilotOf(2), 0);
+  room.disconnect(host, now, true);
+  assert.equal(room.world.pilotOf(2), -1);
+});
+
+test('AI recovery climbs off Station 0 safety net before bridge opens and AI Goldie approaches braced Boss', () => {
+  const w = new World();
+  w.setHumans([2]); // Solo human controls Boss; Goldie (0) and Bailey (1) are AI.
+  let now = 0;
+  const tick = (n=1) => { for (let i=0;i<n;i++) w.tick(1/60, now+=1000/60); };
+  // Drop Boss onto the safety net, verify switching control away lets AI recover it via ladder.
+  Object.assign(w.sim.cats[2], {x: 490, y: 503, grounded: true, vx: 0, vy: 0, mode: 'follow', safe: {x: 490, y: 503}});
+  w.switchControl(2, 1); // Boss becomes AI while human drives Bailey.
+  // Clear human control on Boss and verify AI Boss climbs back onto upper deck y=412 before bridge opens.
+  for (let i=0;i<240 && w.sim.cats[2].y > 412;i++) tick(1);
+  assert.equal(w.sim.gates.bridge, false);
+  assert.equal(w.sim.cats[2].y, 412);
+
+  // Move Boss back to x=392 facing left and braced; AI Goldie walks into range and launches Boss across gap.
+  w.switchControl(2, 2);
+  Object.assign(w.sim.cats[2], {x: 392, y: 412, face: -1, grounded: true, vx: 0, vy: 0, mode: 'brace'});
+  Object.assign(w.sim.cats[0], {x: 245, y: 412, face: 1, grounded: true, vx: 0, vy: 0, mode: 'wait'});
+  for (let i=0;i<240 && !w.sim.gates.bridge;i++) tick(1);
+  assert.equal(w.sim.gates.bridge, true);
+});

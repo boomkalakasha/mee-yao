@@ -385,10 +385,12 @@
       const lead=this.current;if(lead.hp<=0)return 0;
       let target=lead.x-lead.face*(31+24*(c.id===((this.active+1)%3)?0:1));
       if(this._onExit(lead))target=this.level.exit.x+47+51*c.id;
-      if(c.y>lead.y+55&&this.gates.bridge){
-        const candidates=this.level.ladders.filter(l=>(!l.gate||this.gates[l.gate])&&Math.abs(l.y-c.y)<24&&Math.abs(l.topY-lead.y)<35);
-        const next=candidates.sort((a,b)=>Math.abs(c.x-a.x)-Math.abs(c.x-b.x))[0];
-        if(next){target=next.x;if(c.grounded&&Math.abs(c.x-target)<12){this._ladder(c,next);return 0;}}
+      if(c.y>lead.y+55){
+        const open=this.level.ladders.filter(l=>(!l.gate||this.gates[l.gate])&&Math.abs(l.y-c.y)<26&&l.topY<c.y-30);
+        const direct=open.filter(l=>Math.abs(l.topY-lead.y)<35);
+        const pool=direct.length?direct:(this.gates.bridge?open.filter(l=>l.topY>=lead.y-35):open.filter(l=>this._floor(c.x,c.y)?.kind==='net'||l.topY>=lead.y-35));
+        const next=pool.sort((a,b)=>Math.abs(c.x-a.x)-Math.abs(c.x-b.x))[0];
+        if(next){target=next.x;if(c.grounded&&Math.abs(c.x-target)<16){this._ladder(c,next);return 0;}}
       }
       if(c.grounded&&c.y+55<lead.y&&this.gates.bridge&&this._floor(c.x,c.y)?.kind==='ledge'){
         target=this.level.platforms.find(p=>p.kind==='ledge').x-38;
