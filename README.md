@@ -4,7 +4,7 @@
 
 简体中文 · [English](README.en.md) · [好友房间](#好友房间) · [存档与升级](#存档与升级) · [安装与制品](#安装与制品)
 
-雪夜末班缆车就要开了。Goldie（金项圈铃铛）、Bailey（圣诞帽墨镜）和 Boss（驯鹿耳机）要带着一枚录音芯片穿过三座雪夜站台（落雪候车台、暖灯检票夹层、双月台 · 雪夜末班车），还可在**雪夜礼物投递屋**中投送节日包裹并解锁 5 维荣誉墙。Goldie 一爪能把队友打下站台，也能把准备好接招的 Boss 送过断桥。你可以独自切换三只猫，也可以和一两位朋友分头踩踏板、拉闸、赶车。
+雪夜末班缆车就要开了。Goldie（金项圈铃铛）、Bailey（圣诞帽墨镜）和 Boss（驯鹿耳机）要带着一枚录音芯片穿过**八座雪夜站台与两场 Boss 战**（落雪候车台、暖灯检票夹层、双月台 · 雪夜末班车、冰桥高架、**铁匣车库 · 蒸汽机甲 Boss**、钟楼升降廊、寒星信号塔、**零点总站 · 霜岚除雪巨兽终极 Boss**）。v2.1.0 同时带来首屏 WebGL2 3D 星盘特效、联机空位 AI 即时接管、网络优先 PWA 离线更新与旧版 3 站存档无损迁移，并保留**雪夜礼物投递屋**和 5 维荣誉墙。Goldie 一爪能把队友打下站台，也能把准备好接招的 Boss 送过断桥。你可以独自切换三只猫，也可以和一两位朋友分头踩踏板、拉闸、破盾赶车。
 
 **[在线开玩](https://boomkalakasha.fun/)** · [下载完整游戏，离线开玩](https://github.com/boomkalakasha/mee-yao/releases/latest/download/Mee-Yao.html) · [当前源码中的游戏文件](index.html)
 
@@ -12,7 +12,7 @@
 
 ## 第一次过桥
 
-1. 点上方「在线开玩」，或下载完整 HTML 后用桌面 Chrome 或 Edge 打开。离线文件包含启程雪夜教学站、三座雪夜站台、圣诞三猫装扮、雪夜礼物投递屋、画面和冬日音乐盒音效。
+1. 点上方「在线开玩」，或下载完整 HTML 后用桌面 Chrome 或 Edge 打开。离线文件包含启程雪夜教学站、八座雪夜站台（含双 Boss 战、移动平台、周期阵风与中继检查桩）、WebGL2 首屏星盘、圣诞三猫装扮、雪夜礼物投递屋、画面和冬日音乐盒音效。
 2. 点击「开始行动」，首次会进入「启程雪夜教学站」按五步完成热身并领取出口的**圣诞通关猫条**（可随时跳过教学）；每关随时可点「提示」查看分步通关指引。
 3. 第一站（落雪候车台）按 **3** 切到戴鹿角耳机的 Boss，它开场面向 Goldie，按 **K** 站稳接招；按 **1** 切回 Goldie，轻按 **J** 送它落上黄铜踏板放下断桥。接下来带齐三只猫与芯片抵达出口按 **E** 领取圣诞通关猫条。
 
@@ -31,7 +31,7 @@
 
 ## 好友房间
 
-先按下文启动房间服务，再打开它提供的游戏网页。点「好友房间」，选择建房起点，创建房间，把**同一个游戏网址和七位邀请码**发给朋友。对方输入邀请码后，在安全落脚点接过一只猫。两人带一只 AI，三人各控一只。**只有房主可以给空闲 AI 下指令。**
+先按下文启动房间服务，再打开它提供的游戏网页。点「好友房间」，选择建房起点，创建房间，把**同一个游戏网址和七位邀请码**发给朋友。对方输入邀请码后，在安全落脚点接过一只猫。两人带一只 AI，三人各控一只；单人也可开房，并可按 **1–3** 或点下方猫卡随时接管空位 AI（真实好友入房后自动归还控制权）。**只有房主可以给空闲 AI 下指令。**
 
 打开「队伍 / 挑战」邀请一位真人队友，在 4 款 1v1 游乐项目中展开三局两胜对决（暗号猜拳、九路五子棋、电台抢拍王、重力四子棋）。对方有 20 秒接受或拒绝；接受后由被挑战者选首局项目，上一局的败者选下一项，平局重打，先赢两局结束整场。两只参赛猫及随身芯片留在站台，第三位队友仍可行动或旁观；对决开始后需双方同意才会提前取消且无赛后权益；联机通关后还会为三只猫颁发热烈有趣的多维 MVP 颁奖卡。
 
@@ -50,18 +50,18 @@
 | 联机进度带回单人 | 在离房或好友大厅选择将联机检查点转入单人，确认后进入独立副本。已有副本会在确认后替换，单人原档始终保留。通关后可复制车票 |
 | 切回原来的单人档 | 主菜单选择「切回单人原档」。还可切回联机副本。设置中的 JSON 导出和导入只作用于当前选择的槽位 |
 
-升级前在「设置与存档」导出需要保留的单人槽。旧版单人档继续作为原档使用。换浏览器、设备、下载文件路径或游戏网址后，可在新位置导入备份。联机荣誉统计独立保存于第三存储槽，不污染单人原档与副本。活动房间存在服务内存中；重启会结束房间并释放原码，先让队友走到下个站台入口，再停服升级或切回旧制品。
+升级前在「设置与存档」导出需要保留的单人槽。旧版 3 站 v1 单人档会自动无损迁移至 8 站结构（已通关第 3 站的老存档自动解锁第 4 站，原车票与设置完整保留）；换浏览器、设备、下载文件路径或游戏网址后，可在新位置导入备份。联机荣誉统计独立保存于第三存储槽，不污染单人原档与副本。在线版 Service Worker 采用网络优先策略，有网更新即时生效，断网仍可离线游玩。活动房间存在服务内存中；重启会结束房间并释放原码，先让队友走到下个站台入口，再停服升级或切回旧制品。
 
 ## 安装与制品
 
 <!-- icarus-release-fact: dynamic -->
 [最新 GitHub Release](https://github.com/boomkalakasha/mee-yao/releases/latest) · [全部版本](https://github.com/boomkalakasha/mee-yao/releases)
 
-| v2.0.0 制品 | 适用场景 |
+| v2.1.0 制品 | 适用场景 |
 | --- | --- |
-| [完整源码与预构建游戏 ZIP](https://github.com/boomkalakasha/mee-yao/releases/download/v2.0.0/Mee-Yao-v2.0.0.zip) | 解压后打开 `index.html` 单玩，或用 Node.js 启动房间 |
-| [Linux amd64 房间镜像 tar](https://github.com/boomkalakasha/mee-yao/releases/download/v2.0.0/Mee-Yao-Rooms-v2.0.0-linux-amd64.tar) | 导入已构建镜像，运行多人版 |
-| [SHA-256 校验清单](https://github.com/boomkalakasha/mee-yao/releases/download/v2.0.0/SHA256SUMS.txt) | 下载后用 `sha256sum 文件名` 或 PowerShell 的 `Get-FileHash 文件名` 对照 |
+| [完整源码与预构建游戏 ZIP](https://github.com/boomkalakasha/mee-yao/releases/download/v2.1.0/Mee-Yao-v2.1.0.zip) | 解压后打开 `index.html` 单玩，或用 Node.js 启动房间 |
+| [Linux amd64 房间镜像 tar](https://github.com/boomkalakasha/mee-yao/releases/download/v2.1.0/Mee-Yao-Rooms-v2.1.0-linux-amd64.tar) | 导入已构建镜像，运行多人版 |
+| [SHA-256 校验清单](https://github.com/boomkalakasha/mee-yao/releases/download/v2.1.0/SHA256SUMS.txt) | 下载后用 `sha256sum 文件名` 或 PowerShell 的 `Get-FileHash 文件名` 对照 |
 
 **用 Node.js 运行。** 准备 Node.js 20 或更新版本，在解压后含 `package.json` 的目录执行：
 
@@ -76,15 +76,15 @@ npm run rooms
 **用 Docker 运行。** 在 Linux amd64 或兼容的 Docker 环境中执行：
 
 ```sh
-docker load -i Mee-Yao-Rooms-v2.0.0-linux-amd64.tar
-docker run --rm -p 127.0.0.1:18982:18742 -e GAME_ORIGIN=http://127.0.0.1:18982 mee-yao-rooms:2.0.0
+docker load -i Mee-Yao-Rooms-v2.1.0-linux-amd64.tar
+docker run --rm -p 127.0.0.1:18982:18742 -e GAME_ORIGIN=http://127.0.0.1:18982 mee-yao-rooms:2.1.0
 ```
 
-从源码构建同一入口使用 `docker build -t mee-yao-rooms:2.0.0 .`。容器内监听 18742，本机示例映射到 18982。邀请其他设备时，给玩家同一个可达的游戏网址，并设置 `GAME_ORIGIN` 为准确的游戏 origin；若需要同时允许局域网或内网穿透的多 origin 访问，可通过 `EXTRA_ORIGINS`（空格分隔的完整 origin）放行。页面与 `/rooms` 共用允许列表。位于反向代理之后时可按可信代理层数设置 `TRUST_PROXY_HOPS`（默认 `0`，范围 `0–5`）以隔离不同真实访客限流。HTTPS 游戏通过 WSS 连接；直接启用 TLS 时同时提供 `TLS_CERT` 和 `TLS_KEY`。只部署 `index.html` 和同目录 `sw.js` 可提供单人静态游戏，多人模式需要运行房间服务。
+从源码构建同一入口使用 `docker build -t mee-yao-rooms:2.1.0 .`。容器内监听 18742，本机示例映射到 18982。邀请其他设备时，给玩家同一个可达的游戏网址，并设置 `GAME_ORIGIN` 为准确的游戏 origin；若需要同时允许局域网或内网穿透的多 origin 访问，可通过 `EXTRA_ORIGINS`（空格分隔的完整 origin）放行。页面与 `/rooms` 共用允许列表。位于反向代理之后时可按可信代理层数设置 `TRUST_PROXY_HOPS`（默认 `0`，范围 `0–5`）以隔离不同真实访客限流。HTTPS 游戏通过 WSS 连接；直接启用 TLS 时同时提供 `TLS_CERT` 和 `TLS_KEY`。只部署 `index.html` 和同目录 `sw.js` 可提供单人静态游戏，多人模式需要运行房间服务。
 
 ## 开发与反馈
 
-`npm test` 复验逻辑、对决插件、存档和房间规则。运行 `npm run test:rooms:campaign` 可让三个独立客户端走完三站。浏览器验收需先运行以下命令：
+`npm test` 复验逻辑、对决插件、存档（含旧版 3 站迁移）和房间规则。运行 `npm run test:rooms:campaign` 可让三个独立客户端协作打通前三站进入第四站并验证终局 Boss 房同步。浏览器验收需先运行以下命令：
 
 ```sh
 npm install --no-save --package-lock=false playwright
