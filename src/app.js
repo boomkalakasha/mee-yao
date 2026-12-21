@@ -789,5 +789,9 @@
  });
  window.addEventListener('error',e=>{console.error('Mee-Yao',e.error||e.message);});
  applyKeyScheme(getKeyScheme());applyPrefs();refreshHome();if(save.issue)notify(save.issue);requestAnimationFrame(renderFrame);
- if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+  const hadCtrl=Boolean(navigator.serviceWorker.controller);let swReloading=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtrl||swReloading||mode!=='home')return;swReloading=true;location.reload();});
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update().catch(()=>{})).catch(()=>{});
+ }
 })();
